@@ -8,6 +8,8 @@ interface WindowManagerProps {
   contentByAppId: Partial<Record<string, ReactNode>>;
   /** Icono opcional de cada ventana, por appId. */
   iconByAppId?: Partial<Record<string, ReactNode>>;
+  /** Apps que pintan sus propios controles: se omite su barra de título. */
+  hideTitlebarForAppIds?: string[];
   onClose: (id: string) => void;
   onMinimize: (id: string) => void;
   onToggleMaximize: (id: string) => void;
@@ -24,6 +26,7 @@ export function WindowManager({
   windows,
   contentByAppId,
   iconByAppId,
+  hideTitlebarForAppIds,
   onClose,
   onMinimize,
   onToggleMaximize,
@@ -44,6 +47,7 @@ export function WindowManager({
           windowState={windowState}
           isFocused={windowState.zIndex === maxZIndex && !windowState.isMinimized}
           icon={iconByAppId?.[windowState.appId]}
+          hideTitlebar={hideTitlebarForAppIds?.includes(windowState.appId)}
           onClose={onClose}
           onMinimize={onMinimize}
           onToggleMaximize={onToggleMaximize}

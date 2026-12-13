@@ -2,6 +2,9 @@ import {
   faArrowLeft,
   faArrowRight,
   faBug,
+  faCompress,
+  faExpand,
+  faMinus,
   faBuildingColumns,
   faEnvelope,
   faGlobe,
@@ -13,8 +16,15 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { API_BASE_URL } from "../../services/auth";
+import { WindowChromeContext } from "../../desktop/window-manager/WindowChromeContext";
 import { searchWeb, type WebResult } from "../../services/webSearch";
 import "./BrowserApp.css";
 
@@ -583,6 +593,9 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
   ]);
   const [activeTabId, setActiveTabId] = useState("tab-1");
   const nextTabNumberRef = useRef(2);
+  // Controles/arrastre de la ventana contenedora, integrados en la fila
+  // de pestañas (el WindowManager omite su barra de título para el browser).
+  const windowChrome = useContext(WindowChromeContext);
 
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
 
@@ -691,7 +704,21 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
 
   return (
     <section className="browser-window" aria-label="Bicho Browser">
-      <div className="browser-tabs">
+      <div
+        className="browser-tabs"
+        onPointerDown={windowChrome?.handleDragPointerDown}
+        onPointerMove={windowChrome?.handleDragPointerMove}
+        onPointerUp={windowChrome?.handleDragPointerUp}
+        onPointerCancel={windowChrome?.handleDragPointerCancel}
+        onDoubleClick={(event) => {
+          if (
+            windowChrome &&
+            !(event.target as HTMLElement).closest("button")
+          ) {
+            windowChrome.onToggleMaximizeWindow();
+          }
+        }}
+      >
         {tabs.map((tab) => {
           const entry = tab.history[tab.historyIndex];
           const isActive = tab.id === activeTab.id;
@@ -731,6 +758,40 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
         >
           <FontAwesomeIcon icon={faPlus} />
         </button>
+        {windowChrome && (
+          <div className="browser-tabs__controls">
+            <button
+              type="button"
+              className="browser-tabs__action"
+              onClick={windowChrome.onMinimizeWindow}
+              aria-label="Minimizar Bicho Browser"
+            >
+              <FontAwesomeIcon icon={faMinus} />
+            </button>
+            <button
+              type="button"
+              className="browser-tabs__action"
+              onClick={windowChrome.onToggleMaximizeWindow}
+              aria-label={
+                windowChrome.isMaximized
+                  ? "Restaurar Bicho Browser"
+                  : "Maximizar Bicho Browser"
+              }
+            >
+              <FontAwesomeIcon
+                icon={windowChrome.isMaximized ? faCompress : faExpand}
+              />
+            </button>
+            <button
+              type="button"
+              className="browser-tabs__action browser-tabs__action--close"
+              onClick={windowChrome.onCloseWindow}
+              aria-label="Cerrar Bicho Browser"
+            >
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="browser-toolbar">

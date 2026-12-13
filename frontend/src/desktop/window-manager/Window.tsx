@@ -7,6 +7,10 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 import type { WindowPosition, WindowSize, WindowState } from "./types";
+import {
+  WindowChromeContext,
+  type WindowChromeContextValue,
+} from "./WindowChromeContext";
 import "./Window.css";
 
 interface DragState {
@@ -32,6 +36,8 @@ interface WindowProps {
   windowState: WindowState;
   isFocused: boolean;
   icon?: ReactNode;
+  /** Si la app pinta sus propios controles, se omite la barra de título. */
+  hideTitlebar?: boolean;
   onClose: (id: string) => void;
   onMinimize: (id: string) => void;
   onToggleMaximize: (id: string) => void;
@@ -60,6 +66,7 @@ export function Window({
   windowState,
   isFocused,
   icon,
+  hideTitlebar = false,
   onClose,
   onMinimize,
   onToggleMaximize,
@@ -175,6 +182,17 @@ export function Window({
     }
   };
 
+  const windowChromeContext: WindowChromeContextValue = {
+    isMaximized,
+    onMinimizeWindow: () => onMinimize(id),
+    onToggleMaximizeWindow: () => onToggleMaximize(id),
+    onCloseWindow: () => onClose(id),
+    handleDragPointerDown: handleTitlePointerDown,
+    handleDragPointerMove: handleTitlePointerMove,
+    handleDragPointerUp: endDrag,
+    handleDragPointerCancel: endDrag,
+  };
+
   return (
     <section
       className={`window${isFocused ? " is-focused" : ""}${isMaximized ? " is-maximized" : ""}`}
@@ -191,8 +209,9 @@ export function Window({
         if (!isFocused) onFocus(id);
       }}
     >
-      <header
-        className="window__titlebar"
+      {!hideTitlebar && (
+        <header
+          className="window__titlebar"
         onPointerDown={handleTitlePointerDown}
         onPointerMove={handleTitlePointerMove}
         onPointerUp={endDrag}
@@ -233,9 +252,12 @@ export function Window({
         >
           <FontAwesomeIcon icon={faXmark} />
         </button>
-      </header>
+        </header>
+      )}
 
-      <div className="window__content">{children}</div>
+      <WindowChromeContext.Provider value={windowChromeContext}>
+        <div className="window__content">{children}</div>
+      </WindowChromeContext.Provider>
 
       {!isMaximized && (
         <>

@@ -159,6 +159,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
             settings: <FontAwesomeIcon icon={faGear} />,
             browser: <FontAwesomeIcon icon={faBug} />,
           }}
+          hideTitlebarForAppIds={["browser"]}
           onClose={closeWindow}
           onMinimize={minimizeWindow}
           onToggleMaximize={toggleMaximizeWindow}

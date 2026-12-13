@@ -21,6 +21,13 @@
   gap: 4px;
   padding: 8px 10px 0;
   background: #17161c;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.browser-tabs:active {
+  cursor: grabbing;
 }
 
 /* Las pestañas se encogen (flex) al añadir más, con el título en ellipsis. */
@@ -92,6 +99,37 @@
 
 .browser-tabs__new:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+/* Controles de la ventana del SO, en la misma fila que las pestañas. */
+.browser-tabs__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-bottom: 5px;
+}
+
+.browser-tabs__action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfd3dc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.browser-tabs__action:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.browser-tabs__action--close:hover {
+  background: rgba(248, 81, 73, 0.75);
+  color: #fff;
 }
 
 .browser-tab-page {
