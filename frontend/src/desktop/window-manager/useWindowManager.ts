@@ -36,13 +36,22 @@ export function useWindowManager() {
 
     const clampedWidth = Math.min(width, window.innerWidth - 32);
     const clampedHeight = Math.min(height, window.innerHeight - 140);
+    // Cascada: cada ventana nueva nace desplazada para verse escalonada.
+    const cascadeOffset = (windows.length % 6) * 28;
+    const centeredX = Math.max(16, (window.innerWidth - clampedWidth) / 2);
     const newWindow: WindowState = {
       id: appId,
       appId,
       title,
       position: {
-        x: Math.max(16, (window.innerWidth - clampedWidth) / 2),
-        y: 64,
+        x: Math.min(
+          centeredX + cascadeOffset,
+          Math.max(16, window.innerWidth - clampedWidth - 16),
+        ),
+        y: Math.min(
+          64 + cascadeOffset,
+          Math.max(16, window.innerHeight - clampedHeight - 120),
+        ),
       },
       size: { width: clampedWidth, height: clampedHeight },
       zIndex: bringToFront(),

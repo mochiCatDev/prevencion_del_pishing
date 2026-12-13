@@ -18,19 +18,88 @@
 .browser-tabs {
   display: flex;
   align-items: flex-end;
+  gap: 4px;
   padding: 8px 10px 0;
   background: #17161c;
 }
 
+/* Las pestañas se encogen (flex) al añadir más, con el título en ellipsis. */
 .browser-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: min(280px, 70%);
-  padding: 8px 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  padding: 6px 6px 6px 10px;
   border-radius: 10px 10px 0 0;
-  background: #2b2a33;
+  background: transparent;
+  color: #9fb0c3;
   font-size: 13px;
+}
+
+.browser-tab.is-active {
+  background: #2b2a33;
+  color: #e6edf3;
+}
+
+.browser-tab__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browser-tab__close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.browser-tab__close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #e6edf3;
+}
+
+.browser-tabs__new {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfd3dc;
+  cursor: pointer;
+}
+
+.browser-tabs__new:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.browser-tab-page {
+  height: 100%;
+}
+
+.browser-tab-page[hidden] {
+  display: none;
 }
 
 .browser-tab__icon {

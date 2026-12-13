@@ -153,7 +153,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
                 onLogout={onLogout}
               />
             ),
-            browser: <BrowserApp />,
+            browser: <BrowserApp onCloseWindow={() => closeWindow("browser")} />,
           }}
           iconByAppId={{
             settings: <FontAwesomeIcon icon={faGear} />,

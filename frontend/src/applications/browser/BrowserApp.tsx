@@ -7,11 +7,13 @@ import {
   faGlobe,
   faHouse,
   faMagnifyingGlass,
+  faPlus,
   faRotateRight,
   faTriangleExclamation,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { API_BASE_URL } from "../../services/auth";
 import { searchWeb, type WebResult } from "../../services/webSearch";
 import "./BrowserApp.css";
@@ -61,8 +63,6 @@ function getTabTitle(entry: string): string {
     }
   }
   switch (entry) {
-    case HOME_URL:
-      return "Bicho Browser";
     case BANK_URL:
       return "Mi Banco";
     case PHISHING_URL:
@@ -550,84 +550,187 @@ function NotFoundPage({ onNavigate }: BrowserPageProps) {
   );
 }
 
+/** Estado independiente de cada pestaña (historial, borrador y recarga). */
+interface BrowserTabState {
+  id: string;
+  history: string[];
+  historyIndex: number;
+  addressDraft: string;
+  reloadKey: number;
+}
+
+function createBrowserTabState(id: string, initialEntry: string): BrowserTabState {
+  return {
+    id,
+    history: [initialEntry],
+    historyIndex: 0,
+    addressDraft: getEntryDisplay(initialEntry),
+    reloadKey: 0,
+  };
+}
+
 /**
  * Bicho Browser, el navegador ficticio de NOVA OS (idea.md §11.2), con
- * carcasa tipo Firefox: pestaña, barra unificada de dirección/búsqueda
- * y página principal. Vive dentro de una ventana del WindowManager.
+ * carcasa tipo Firefox: pestañas múltiples, barra unificada de
+ * dirección/búsqueda y página principal. Vive en una ventana del
+ * WindowManager; cerrar la última pestaña cierra esa ventana.
  */
-export function BrowserApp() {
-  // Cada entrada del historial es una URL interna, una búsqueda
-  // (buscar.local?q=...) o una URL externa completa (https://...).
-  const [history, setHistory] = useState<string[]>([HOME_URL]);
-  const [historyIndex, setHistoryIndex] = useState(0);
-  const [addressDraft, setAddressDraft] = useState(HOME_URL);
-  const [reloadKey, setReloadKey] = useState(0);
+export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
+  // Cada pestaña guarda su historial: cada entrada es una URL interna,
+  // una búsqueda (buscar.local?q=...) o una URL externa completa.
+  const [tabs, setTabs] = useState<BrowserTabState[]>(() => [
+    createBrowserTabState("tab-1", HOME_URL),
+  ]);
+  const [activeTabId, setActiveTabId] = useState("tab-1");
+  const nextTabNumberRef = useRef(2);
 
-  const currentEntry = history[historyIndex];
-  const searchQuery = getSearchQuery(currentEntry);
+  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
 
-  const navigate = (rawInput: string) => {
+  const updateTab = (
+    tabId: string,
+    updater: (tab: BrowserTabState) => BrowserTabState,
+  ) => {
+    setTabs((previous) =>
+      previous.map((tab) => (tab.id === tabId ? updater(tab) : tab)),
+    );
+  };
+
+  const navigateInTab = (tabId: string, rawInput: string) => {
     const entry = parseDestinationEntry(rawInput);
     if (!entry) return;
-    const nextHistory = [...history.slice(0, historyIndex + 1), entry];
-    setHistory(nextHistory);
-    setHistoryIndex(nextHistory.length - 1);
-    setAddressDraft(getEntryDisplay(entry));
+    updateTab(tabId, (tab) => {
+      const nextHistory = [
+        ...tab.history.slice(0, tab.historyIndex + 1),
+        entry,
+      ];
+      return {
+        ...tab,
+        history: nextHistory,
+        historyIndex: nextHistory.length - 1,
+        addressDraft: getEntryDisplay(entry),
+      };
+    });
+  };
+
+  const navigate = (rawInput: string) => navigateInTab(activeTab.id, rawInput);
+
+  const reloadTab = (tabId: string) => {
+    updateTab(tabId, (tab) => ({ ...tab, reloadKey: tab.reloadKey + 1 }));
   };
 
   const goBack = () => {
-    if (historyIndex > 0) {
-      setHistoryIndex(historyIndex - 1);
-      setAddressDraft(getEntryDisplay(history[historyIndex - 1]));
-    }
+    if (activeTab.historyIndex === 0) return;
+    const previousIndex = activeTab.historyIndex - 1;
+    updateTab(activeTab.id, (tab) => ({
+      ...tab,
+      historyIndex: previousIndex,
+      addressDraft: getEntryDisplay(tab.history[previousIndex]),
+    }));
   };
 
   const goForward = () => {
-    if (historyIndex < history.length - 1) {
-      setHistoryIndex(historyIndex + 1);
-      setAddressDraft(getEntryDisplay(history[historyIndex + 1]));
-    }
+    if (activeTab.historyIndex >= activeTab.history.length - 1) return;
+    const nextIndex = activeTab.historyIndex + 1;
+    updateTab(activeTab.id, (tab) => ({
+      ...tab,
+      historyIndex: nextIndex,
+      addressDraft: getEntryDisplay(tab.history[nextIndex]),
+    }));
   };
 
   const handleAddressSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigate(addressDraft);
+    navigate(activeTab.addressDraft);
   };
 
-  let pageContent;
-  if (searchQuery !== null) {
-    pageContent = (
-      <SearchResultsPage
-        key={currentEntry}
-        query={searchQuery}
-        onNavigate={navigate}
-        onReload={() => setReloadKey((key) => key + 1)}
-      />
-    );
-  } else if (isExternalEntry(currentEntry)) {
-    pageContent = <ExternalPage key={currentEntry} url={currentEntry} />;
-  } else if (currentEntry === HOME_URL) {
-    pageContent = <HomePage onNavigate={navigate} />;
-  } else if (currentEntry === BANK_URL) {
-    pageContent = <BankHomePage />;
-  } else if (currentEntry === PHISHING_URL) {
-    pageContent = <PhishingPage onNavigate={navigate} />;
-  } else if (currentEntry === MAIL_URL) {
-    pageContent = <MailStubPage />;
-  } else {
-    pageContent = <NotFoundPage onNavigate={navigate} />;
-  }
+  const openNewTab = () => {
+    const id = `tab-${nextTabNumberRef.current}`;
+    nextTabNumberRef.current += 1;
+    setTabs((previous) => [...previous, createBrowserTabState(id, HOME_URL)]);
+    setActiveTabId(id);
+  };
+
+  const closeTab = (tabId: string) => {
+    if (tabs.length <= 1) {
+      onCloseWindow?.();
+      return;
+    }
+    const closingIndex = tabs.findIndex((tab) => tab.id === tabId);
+    const nextTabs = tabs.filter((tab) => tab.id !== tabId);
+    setTabs(nextTabs);
+    if (activeTabId === tabId) {
+      const nextActiveIndex = Math.min(closingIndex, nextTabs.length - 1);
+      setActiveTabId(nextTabs[nextActiveIndex].id);
+    }
+  };
+
+  const renderTabContent = (tab: BrowserTabState) => {
+    const entry = tab.history[tab.historyIndex];
+    const query = getSearchQuery(entry);
+    const navigateTab = (input: string) => navigateInTab(tab.id, input);
+
+    if (query !== null) {
+      return (
+        <SearchResultsPage
+          key={entry}
+          query={query}
+          onNavigate={navigateTab}
+          onReload={() => reloadTab(tab.id)}
+        />
+      );
+    }
+    if (isExternalEntry(entry)) {
+      return <ExternalPage key={entry} url={entry} />;
+    }
+    if (entry === HOME_URL) return <HomePage onNavigate={navigateTab} />;
+    if (entry === BANK_URL) return <BankHomePage />;
+    if (entry === PHISHING_URL) return <PhishingPage onNavigate={navigateTab} />;
+    if (entry === MAIL_URL) return <MailStubPage />;
+    return <NotFoundPage onNavigate={navigateTab} />;
+  };
 
   return (
     <section className="browser-window" aria-label="Bicho Browser">
       <div className="browser-tabs">
-        <div className="browser-tab">
-          <FontAwesomeIcon
-            icon={currentEntry === HOME_URL ? faBug : faGlobe}
-            className="browser-tab__icon"
-          />
-          <span className="browser-tab__title">{getTabTitle(currentEntry)}</span>
-        </div>
+        {tabs.map((tab) => {
+          const entry = tab.history[tab.historyIndex];
+          const isActive = tab.id === activeTab.id;
+          return (
+            <div
+              key={tab.id}
+              className={`browser-tab${isActive ? " is-active" : ""}`}
+            >
+              <button
+                type="button"
+                className="browser-tab__main"
+                onClick={() => setActiveTabId(tab.id)}
+                aria-current={isActive || undefined}
+              >
+                <FontAwesomeIcon
+                  icon={entry === HOME_URL ? faBug : faGlobe}
+                  className="browser-tab__icon"
+                />
+                <span className="browser-tab__title">{getTabTitle(entry)}</span>
+              </button>
+              <button
+                type="button"
+                className="browser-tab__close"
+                onClick={() => closeTab(tab.id)}
+                aria-label={`Cerrar pestaña ${getTabTitle(entry)}`}
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="browser-tabs__new"
+          onClick={openNewTab}
+          aria-label="Nueva pestaña"
+        >
+          <FontAwesomeIcon icon={faPlus} />
+        </button>
       </div>
 
       <div className="browser-toolbar">
@@ -635,7 +738,7 @@ export function BrowserApp() {
           type="button"
           className="browser-navbtn"
           onClick={goBack}
-          disabled={historyIndex === 0}
+          disabled={activeTab.historyIndex === 0}
           aria-label="Atrás"
         >
           <FontAwesomeIcon icon={faArrowLeft} />
@@ -644,7 +747,7 @@ export function BrowserApp() {
           type="button"
           className="browser-navbtn"
           onClick={goForward}
-          disabled={historyIndex >= history.length - 1}
+          disabled={activeTab.historyIndex >= activeTab.history.length - 1}
           aria-label="Adelante"
         >
           <FontAwesomeIcon icon={faArrowRight} />
@@ -652,7 +755,7 @@ export function BrowserApp() {
         <button
           type="button"
           className="browser-navbtn"
-          onClick={() => setReloadKey((key) => key + 1)}
+          onClick={() => reloadTab(activeTab.id)}
           aria-label="Recargar"
         >
           <FontAwesomeIcon icon={faRotateRight} />
@@ -669,8 +772,13 @@ export function BrowserApp() {
         <form className="browser-address" onSubmit={handleAddressSubmit}>
           <FontAwesomeIcon icon={faGlobe} className="browser-address__icon" />
           <input
-            value={addressDraft}
-            onChange={(event) => setAddressDraft(event.target.value)}
+            value={activeTab.addressDraft}
+            onChange={(event) =>
+              updateTab(activeTab.id, (tab) => ({
+                ...tab,
+                addressDraft: event.target.value,
+              }))
+            }
             aria-label="Dirección o búsqueda"
             placeholder="Buscar o escribir una dirección"
             autoComplete="off"
@@ -682,8 +790,16 @@ export function BrowserApp() {
         </form>
       </div>
 
-      <div className="browser-body" key={reloadKey}>
-        {pageContent}
+      <div className="browser-body">
+        {tabs.map((tab) => (
+          <div
+            key={`${tab.id}-${tab.reloadKey}`}
+            className="browser-tab-page"
+            hidden={tab.id !== activeTab.id}
+          >
+            {renderTabContent(tab)}
+          </div>
+        ))}
       </div>
     </section>
   );

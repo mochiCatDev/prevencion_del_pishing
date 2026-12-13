@@ -17,7 +17,10 @@ interface DragState {
   workspaceHeight: number;
 }
 
+type ResizeMode = "width" | "height" | "both";
+
 interface ResizeState {
+  mode: ResizeMode;
   startClientX: number;
   startClientY: number;
   startSize: WindowSize;
@@ -115,7 +118,7 @@ export function Window({
     }
   };
 
-  const handleResizePointerDown = (event: PointerEvent<HTMLElement>) => {
+  const startResize = (event: PointerEvent<HTMLElement>, mode: ResizeMode) => {
     if (isMaximized) return;
     event.stopPropagation();
 
@@ -124,6 +127,7 @@ export function Window({
     if (!rect) return;
 
     resizeRef.current = {
+      mode,
       startClientX: event.clientX,
       startClientY: event.clientY,
       startSize: size,
@@ -133,21 +137,34 @@ export function Window({
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
+  const handleResizeWidthPointerDown = (event: PointerEvent<HTMLElement>) =>
+    startResize(event, "width");
+  const handleResizeHeightPointerDown = (event: PointerEvent<HTMLElement>) =>
+    startResize(event, "height");
+  const handleResizeBothPointerDown = (event: PointerEvent<HTMLElement>) =>
+    startResize(event, "both");
+
   const handleResizePointerMove = (event: PointerEvent<HTMLElement>) => {
     const resize = resizeRef.current;
     if (!resize) return;
 
     onResize(id, {
-      width: clamp(
-        resize.startSize.width + (event.clientX - resize.startClientX),
-        MIN_WIDTH,
-        resize.maxWidth,
-      ),
-      height: clamp(
-        resize.startSize.height + (event.clientY - resize.startClientY),
-        MIN_HEIGHT,
-        resize.maxHeight,
-      ),
+      width:
+        resize.mode === "height"
+          ? resize.startSize.width
+          : clamp(
+              resize.startSize.width + (event.clientX - resize.startClientX),
+              MIN_WIDTH,
+              resize.maxWidth,
+            ),
+      height:
+        resize.mode === "width"
+          ? resize.startSize.height
+          : clamp(
+              resize.startSize.height + (event.clientY - resize.startClientY),
+              MIN_HEIGHT,
+              resize.maxHeight,
+            ),
     });
   };
 
@@ -221,14 +238,32 @@ export function Window({
       <div className="window__content">{children}</div>
 
       {!isMaximized && (
-        <div
-          className="window__resize"
-          aria-hidden="true"
-          onPointerDown={handleResizePointerDown}
-          onPointerMove={handleResizePointerMove}
-          onPointerUp={endResize}
-          onPointerCancel={endResize}
-        />
+        <>
+          <div
+            className="window__resize window__resize--right"
+            aria-hidden="true"
+            onPointerDown={handleResizeWidthPointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+          />
+          <div
+            className="window__resize window__resize--bottom"
+            aria-hidden="true"
+            onPointerDown={handleResizeHeightPointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+          />
+          <div
+            className="window__resize window__resize--corner"
+            aria-hidden="true"
+            onPointerDown={handleResizeBothPointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+          />
+        </>
       )}
     </section>
   );
