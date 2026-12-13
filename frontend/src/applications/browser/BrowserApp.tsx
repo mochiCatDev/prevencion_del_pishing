@@ -23,6 +23,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { BankPage } from "../banking/BankPage";
 import { API_BASE_URL } from "../../services/auth";
 import { WindowChromeContext } from "../../desktop/window-manager/WindowChromeContext";
 import { searchWeb, type WebResult } from "../../services/webSearch";
@@ -175,81 +176,6 @@ function HomePage({ onNavigate }: BrowserPageProps) {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** Banco ficticio legítimo: acceso demo y vista de cuenta con datos inventados. */
-function BankHomePage() {
-  const [entered, setEntered] = useState(false);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-
-  if (entered) {
-    return (
-      <div className="browser-page">
-        <p className="browser-badge">Banco ficticio · demo</p>
-        <h2>Hola, {username || "usuario demo"}</h2>
-        <div className="bank-card">
-          <p className="bank-card__label">Saldo ficticio</p>
-          <p className="bank-card__balance">$12,450.00</p>
-          <p className="bank-card__account">Cuenta demo ···· 1234</p>
-        </div>
-        <h3>Movimientos recientes</h3>
-        <ul className="bank-movements">
-          <li><span>Nómina demo</span><strong>+$8,000.00</strong></li>
-          <li><span>Pago de servicio demo</span><strong>−$350.00</strong></li>
-          <li><span>Compra demo</span><strong>−$1,200.00</strong></li>
-        </ul>
-        <button
-          type="button"
-          className="browser-button browser-button--ghost"
-          onClick={() => setEntered(false)}
-        >
-          Cerrar sesión demo
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="browser-page">
-      <p className="browser-badge">Banco ficticio · demo</p>
-      <h2>Mi Banco</h2>
-      <p>Accede a tu cuenta de demostración.</p>
-      <form
-        className="browser-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setEntered(true);
-        }}
-      >
-        <label htmlFor="bank-user">Usuario demo</label>
-        <input
-          id="bank-user"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          placeholder="usuario.demo"
-          autoComplete="off"
-          required
-        />
-        <label htmlFor="bank-password">Contraseña demo</label>
-        <input
-          id="bank-password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="No escribas una contraseña real"
-          autoComplete="off"
-          required
-        />
-        <button type="submit" className="browser-button">
-          Entrar (demo)
-        </button>
-      </form>
-      <p className="browser-note">
-        Página ficticia: ningún dato se guarda ni se envía.
-      </p>
     </div>
   );
 }
@@ -696,7 +622,7 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
       return <ExternalPage key={entry} url={entry} />;
     }
     if (entry === HOME_URL) return <HomePage onNavigate={navigateTab} />;
-    if (entry === BANK_URL) return <BankHomePage />;
+    if (entry === BANK_URL) return <BankPage />;
     if (entry === PHISHING_URL) return <PhishingPage onNavigate={navigateTab} />;
     if (entry === MAIL_URL) return <MailStubPage />;
     return <NotFoundPage onNavigate={navigateTab} />;

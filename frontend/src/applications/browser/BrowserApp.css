@@ -460,46 +460,6 @@
   color: #e6edf3;
 }
 
-/* ---------- Banco demo (cuenta) ---------- */
-
-.bank-card {
-  padding: 18px;
-  border-radius: 16px;
-  background: linear-gradient(140deg, rgba(47, 129, 247, 0.35), rgba(47, 129, 247, 0.1));
-  border: 1px solid rgba(77, 163, 255, 0.35);
-}
-
-.bank-card__label {
-  margin: 0;
-  font-size: 13px;
-  color: #9fb0c3;
-}
-
-.bank-card__balance {
-  margin: 4px 0;
-  font-size: 30px;
-  font-weight: 700;
-}
-
-.bank-card__account {
-  margin: 0;
-  font-size: 13px;
-  color: #9fb0c3;
-}
-
-.bank-movements {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bank-movements li {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 2px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 /* ---------- Phishing educativo ---------- */
 
 .phish-alert {

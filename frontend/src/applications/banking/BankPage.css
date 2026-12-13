@@ -1,0 +1,354 @@
+/* Banco ficticio legítimo (mi-banco.local): login y panel demo. */
+
+.bank-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 28px;
+  color: #e6edf3;
+}
+
+.bank-page--login {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+.bank-badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(77, 163, 255, 0.16);
+  color: #9fd0ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Login ---------- */
+
+.bank-login {
+  width: min(560px, 100%);
+  padding: 28px;
+  border-radius: 22px;
+  border: 1px solid rgba(77, 163, 255, 0.35);
+  background:
+    linear-gradient(150deg, rgba(47, 129, 247, 0.22), rgba(255, 255, 255, 0.03) 55%),
+    rgba(13, 20, 32, 0.9);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+.bank-login__brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.bank-login__icon,
+.bank-header__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #2f81f7, #3fb68b);
+  color: #fff;
+  font-size: 26px;
+}
+
+.bank-login__brand h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.bank-login__brand p {
+  margin: 0;
+  color: #b9c2d0;
+  line-height: 1.5;
+}
+
+.bank-login__form,
+.bank-transfer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bank-login__form label,
+.bank-transfer-form label {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cfd3dc;
+}
+
+.bank-login__form input,
+.bank-transfer-form input {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.28);
+  color: #e6edf3;
+  font: inherit;
+}
+
+.bank-login__form input:focus-visible,
+.bank-transfer-form input:focus-visible {
+  outline: 2px solid rgba(77, 163, 255, 0.75);
+}
+
+.bank-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #2f81f7;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bank-primary-button:hover {
+  background: #4da3ff;
+}
+
+.bank-ghost-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: transparent;
+  color: #e6edf3;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bank-ghost-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bank-security-note,
+.bank-page__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #9fb0c3;
+}
+
+/* ---------- Panel de cuenta ---------- */
+
+.bank-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bank-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bank-header__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.bank-header__brand strong {
+  display: block;
+  font-size: 18px;
+}
+
+.bank-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0 18px;
+}
+
+.bank-tabs button {
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: #b9c2d0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bank-tabs button.is-active {
+  border-color: transparent;
+  background: #2f81f7;
+  color: #fff;
+}
+
+.bank-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(63, 182, 139, 0.16);
+  border: 1px solid rgba(63, 182, 139, 0.45);
+  color: #9fe8c0;
+  font-size: 14px;
+}
+
+.bank-balance-card {
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(77, 163, 255, 0.4);
+  background: linear-gradient(140deg, rgba(47, 129, 247, 0.4), rgba(63, 182, 139, 0.16));
+  box-shadow: 0 18px 44px rgba(31, 111, 235, 0.22);
+}
+
+.bank-balance-card__label {
+  margin: 0;
+  font-size: 13px;
+  color: #b9cdf5;
+}
+
+.bank-balance-card__amount {
+  margin: 6px 0;
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 800;
+}
+
+.bank-balance-card__account {
+  margin: 0;
+  font-size: 13px;
+  color: #cfd9f2;
+}
+
+.bank-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bank-stat {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.bank-stat span {
+  display: block;
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.bank-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.is-income {
+  color: #7fe0b2;
+}
+
+.is-expense {
+  color: #ffb4ae;
+}
+
+.bank-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.bank-quick-actions .bank-primary-button,
+.bank-quick-actions .bank-ghost-button {
+  margin-top: 0;
+}
+
+.bank-section-title {
+  margin: 26px 0 12px;
+  font-size: 18px;
+}
+
+.bank-movement-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.bank-movement {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bank-movement + .bank-movement {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.bank-movement__texts strong {
+  display: block;
+  font-size: 14px;
+}
+
+.bank-movement__texts small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.bank-movement__amount {
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+/* ---------- Transferencia ---------- */
+
+.bank-transfer-form {
+  max-width: 520px;
+  padding: 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bank-transfer-form .bank-section-title {
+  margin-top: 0;
+}
+
+.bank-transfer-form .bank-page__note {
+  margin-top: 0;
+}
+
+.bank-form-error {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid rgba(248, 81, 73, 0.4);
+  color: #ffb4ae;
+  font-size: 14px;
+}
