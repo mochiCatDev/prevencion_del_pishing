@@ -2,6 +2,7 @@
    Los tokens de tema (colores/tipografía) se refinarán en feature/desktop-theme. */
 
 .desktop {
+  position: relative;
   height: 100dvh;
   display: flex;
   flex-direction: column;

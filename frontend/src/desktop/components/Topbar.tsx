@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
  * Por ahora solo muestra información: el reloj se actualiza cada segundo
  * con useEffect/useState, sin conexión al backend.
  */
-export function Topbar() {
+interface TopbarProps {
+  /** Alterna el panel de ajustes (lo controla Desktop). */
+  onSettingsClick?: () => void;
+  settingsExpanded?: boolean;
+}
+
+export function Topbar({ onSettingsClick, settingsExpanded = false }: TopbarProps) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -38,7 +44,10 @@ export function Topbar() {
         <button
           type="button"
           className="topbar__button"
-          aria-label="Configuración (todavía no disponible)"
+          onClick={onSettingsClick}
+          aria-expanded={settingsExpanded}
+          aria-haspopup="dialog"
+          aria-label="Ajustes"
         >
           Ajustes
         </button>

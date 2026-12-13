@@ -1,0 +1,90 @@
+/* Panel flotante de ajustes. Se posiciona bajo la Topbar, a la derecha. */
+
+.settings-panel {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  z-index: 30;
+  width: min(430px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(13, 20, 32, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.settings-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.settings-panel__header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-panel__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6edf3;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings-panel__close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.settings-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.wallpaper-option {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e6edf3;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.wallpaper-option:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+.wallpaper-option.is-selected {
+  border-color: #4da3ff;
+}
+
+.wallpaper-option img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: #16202e;
+}
+
+.wallpaper-option__label {
+  display: block;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.wallpaper-option.is-selected .wallpaper-option__label {
+  color: #e6edf3;
+}
