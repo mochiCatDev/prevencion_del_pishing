@@ -440,15 +440,67 @@ function SearchResultsPage({
 }
 
 /**
- * Visor de webs reales: siempre en vista Compatible.
- * El backend descarga el HTML y lo sirve sin las cabeceras que bloquean
- * el iframe. Es un mejor esfuerzo: los sitios con login o apps JS pesadas
- * (lichess, YouTube) no pueden funcionar como en un navegador real, porque
- * necesitan su propio origen, sus cookies y sus WebSockets.
+ * Reproductor oficial incrustable de YouTube: convierte cualquier URL de
+ * vídeo (watch, shorts, youtu.be, live) en su embed, que sí reproduce
+ * dentro de un iframe. La home/búsqueda de YouTube sigue bloqueada.
+ */
+function getYouTubeEmbedUrl(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.replace(/^www\./, "");
+    let videoId: string | null = null;
+
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
+    } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+      if (url.pathname === "/watch") {
+        videoId = url.searchParams.get("v");
+      } else {
+        videoId =
+          url.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/)?.[1] ?? null;
+      }
+    }
+
+    if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return null;
+
+    const params = new URLSearchParams({ rel: "0" });
+    const startParam =
+      url.searchParams.get("start") ?? url.searchParams.get("t") ?? "";
+    const startSeconds = startParam.match(/^(\d+)s?$/)?.[1];
+    if (startSeconds) params.set("start", startSeconds);
+
+    return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Reproductor oficial incrustable de Vimeo, si la URL es de un vídeo. */
+function getVimeoEmbedUrl(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    if (url.hostname.replace(/^www\./, "") !== "vimeo.com") return null;
+    const videoId = url.pathname.match(/^\/(\d+)\/?$/)?.[1];
+    return videoId ? `https://player.vimeo.com/video/${videoId}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Visor de webs reales, sin opciones para el usuario:
+ * - YouTube/Vimeo: reproductor oficial incrustable (vídeo real).
+ * - Resto: vista Compatible por defecto (proxy del backend).
+ * Es un mejor esfuerzo: los sitios con login o apps JS pesadas (lichess)
+ * no pueden funcionar como en un navegador real, porque necesitan su
+ * propio origen, sus cookies y sus WebSockets.
  */
 function ExternalPage({ url }: { url: string }) {
   const hostname = getHostname(url);
-  const frameSrc = `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
+  const frameSrc =
+    getYouTubeEmbedUrl(url) ??
+    getVimeoEmbedUrl(url) ??
+    `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
 
   return (
     <div className="external-view">
@@ -456,8 +508,10 @@ function ExternalPage({ url }: { url: string }) {
         className="external-view__frame"
         src={frameSrc}
         title={`Sitio web ${hostname}`}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share"
         referrerPolicy="no-referrer"
+        allowFullScreen
       />
     </div>
   );

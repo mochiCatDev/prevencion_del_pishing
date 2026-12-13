@@ -18,6 +18,19 @@ const USER_AGENT =
 // Caché en memoria: evita repetir la misma búsqueda en la demo.
 const cache = new Map();
 
+// Caché del proxy: recargar una página ya visitada no vuelve a descargarla.
+const proxyCache = new Map();
+const PROXY_CACHE_MAX_ENTRIES = 20;
+
+function sendProxyHtml(res, html) {
+  res.set({
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  return res.status(200).send(html);
+}
+
 async function fetchText(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
@@ -335,14 +348,26 @@ router.get("/proxy", async (req, res) => {
       .json({ error: "URL no válida o no permitida en la vista compatible" });
   }
 
+  const cacheKey = target.href;
+  const cached = proxyCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return sendProxyHtml(res, cached.html);
+  }
+
   try {
     const { html, finalUrl } = await fetchPublicHtml(target);
-    res.set({
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
+    const rendered = makeHtmlRenderable(html, finalUrl);
+
+    if (proxyCache.size >= PROXY_CACHE_MAX_ENTRIES) {
+      const oldestKey = proxyCache.keys().next().value;
+      if (oldestKey) proxyCache.delete(oldestKey);
+    }
+    proxyCache.set(cacheKey, {
+      html: rendered,
+      expiresAt: Date.now() + CACHE_TTL_MS,
     });
-    return res.status(200).send(makeHtmlRenderable(html, finalUrl));
+
+    return sendProxyHtml(res, rendered);
   } catch {
     return res
       .status(502)
