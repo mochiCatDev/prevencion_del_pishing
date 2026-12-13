@@ -8,6 +8,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { BrowserApp } from "../../applications/browser/BrowserApp";
+import { MailApp } from "../../applications/mail/MailApp";
 import { TerminalApp } from "../../applications/terminal/TerminalApp";
 import {
   SettingsPanel,
@@ -108,7 +109,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
     WALLPAPERS[0];
 
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
-  // Por ahora tienen ventana: Ajustes, Bicho Browser y Terminal (atacante).
+  // Por ahora tienen ventana: Ajustes, Bicho Browser, Correo y Terminal (atacante).
   const handleDockItemClick = (id: string) => {
     if (id === "settings") {
       openWindow({ appId: "settings", title: "Ajustes", width: 760, height: 480 });
@@ -121,6 +122,8 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
       });
     } else if (id === "terminal" && desktopRole === "attacker") {
       openWindow({ appId: "terminal", title: "Terminal", width: 720, height: 460 });
+    } else if (id === "mail") {
+      openWindow({ appId: "mail", title: "Correo", width: 980, height: 620 });
     }
   };
 
@@ -168,11 +171,13 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
                 onCloseWindow={() => closeWindow("terminal")}
               />
             ),
+            mail: <MailApp username={username} />,
           }}
           iconByAppId={{
             settings: <FontAwesomeIcon icon={faGear} />,
             browser: <FontAwesomeIcon icon={faBug} />,
             terminal: <FontAwesomeIcon icon={faTerminal} />,
+            mail: <FontAwesomeIcon icon={faEnvelope} />,
           }}
           hideTitlebarForAppIds={["browser"]}
           onClose={closeWindow}
