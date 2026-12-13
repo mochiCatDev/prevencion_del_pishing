@@ -1,0 +1,272 @@
+/* Ventana del navegador ficticio: centrada sobre el escritorio (sin
+   WindowManager todavía). */
+
+.browser-window {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, calc(100% - 48px));
+  height: min(760px, calc(100dvh - 170px));
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(13, 20, 32, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.browser-navbtn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6edf3;
+  cursor: pointer;
+}
+
+.browser-navbtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.browser-navbtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.browser-address {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.browser-address__icon {
+  position: absolute;
+  left: 12px;
+  color: #9fb0c3;
+  pointer-events: none;
+}
+
+.browser-address input {
+  width: 100%;
+  padding: 8px 40px 8px 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+}
+
+.browser-address input:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 1px;
+}
+
+.browser-address button {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #9fb0c3;
+  cursor: pointer;
+}
+
+.browser-address button:hover {
+  color: #e6edf3;
+}
+
+.browser-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* ---------- Páginas internas ---------- */
+
+.browser-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.browser-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(77, 163, 255, 0.16);
+  color: #9fd0ff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.browser-page h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.browser-page h3 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+}
+
+.browser-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.browser-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4da3ff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.browser-sites {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.browser-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 16px;
+}
+
+.browser-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.browser-form input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+}
+
+.browser-form input:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 1px;
+}
+
+.browser-button {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f81f7;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.browser-button:hover {
+  background: #4da3ff;
+}
+
+.browser-button--danger {
+  background: #b3261e;
+}
+
+.browser-button--danger:hover {
+  background: #d6453d;
+}
+
+.browser-button--ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e6edf3;
+}
+
+/* ---------- Banco demo (cuenta) ---------- */
+
+.bank-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: linear-gradient(140deg, rgba(47, 129, 247, 0.35), rgba(47, 129, 247, 0.1));
+  border: 1px solid rgba(77, 163, 255, 0.35);
+}
+
+.bank-card__label {
+  margin: 0;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.bank-card__balance {
+  margin: 4px 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.bank-card__account {
+  margin: 0;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.bank-movements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bank-movements li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Phishing educativo ---------- */
+
+.phish-alert {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid rgba(248, 81, 73, 0.45);
+  color: #ffb4ae;
+  font-weight: 600;
+}
+
+.phish-signals {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.phish-signals code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}

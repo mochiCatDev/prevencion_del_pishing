@@ -6,6 +6,7 @@ import {
   faTerminal,
 } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
+import { BrowserApp } from "../../applications/browser/BrowserApp";
 import {
   SettingsPanel,
   type WallpaperOption,
@@ -75,6 +76,7 @@ interface DesktopProps {
 
 export function Desktop({ username, accountRole, desktopRole, onLogout }: DesktopProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isBrowserOpen, setIsBrowserOpen] = useState(false);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState(
     getInitialWallpaperId,
   );
@@ -92,10 +94,12 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
     WALLPAPERS.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
     WALLPAPERS[0];
 
-  // Por ahora solo «Ajustes» hace algo; el resto abrirá ventanas en su fase.
+  // Por ahora reaccionan «Ajustes» y «Navegador»; el resto abrirá ventanas en su fase.
   const handleDockItemClick = (id: string) => {
     if (id === "settings") {
       setIsSettingsOpen(true);
+    } else if (id === "browser") {
+      setIsBrowserOpen(true);
     }
   };
 
@@ -125,6 +129,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
           onLogout={onLogout}
         />
       )}
+      {isBrowserOpen && <BrowserApp onClose={() => setIsBrowserOpen(false)} />}
     </div>
   );
 }
