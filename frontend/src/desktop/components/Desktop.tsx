@@ -1,7 +1,7 @@
 import {
+  faBug,
   faEnvelope,
   faGear,
-  faGlobe,
   faSliders,
   faTerminal,
 } from "@fortawesome/free-solid-svg-icons";
@@ -21,7 +21,7 @@ import "./Desktop.css";
 // (idea.md §9) cuando exista, sin cambiar Topbar/Workspace/Dock.
 const DOCK_ITEMS: DockItem[] = [
   { id: "terminal", label: "Terminal", icon: faTerminal },
-  { id: "browser", label: "Navegador", icon: faGlobe },
+  { id: "browser", label: "Bicho Browser", icon: faBug },
   { id: "mail", label: "Correo", icon: faEnvelope },
   // Sin icono de banco: al banco se entra desde el navegador (mi-banco.local).
   { id: "settings", label: "Ajustes", icon: faGear },

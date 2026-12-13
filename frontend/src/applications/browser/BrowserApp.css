@@ -171,6 +171,19 @@
   text-align: center;
 }
 
+.browser-home__logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #3fb68b, #2f81f7);
+  box-shadow: 0 14px 34px rgba(63, 182, 139, 0.3);
+  font-size: 30px;
+  color: #fff;
+}
+
 .browser-home__hero h2 {
   margin: 0 0 20px;
   font-size: 32px;

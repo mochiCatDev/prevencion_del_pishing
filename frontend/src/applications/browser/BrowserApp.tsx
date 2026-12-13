@@ -2,6 +2,7 @@ import {
   faArrowLeft,
   faArrowRight,
   faArrowUpRightFromSquare,
+  faBug,
   faBuildingColumns,
   faEnvelope,
   faGlobe,
@@ -62,6 +63,8 @@ function getTabTitle(entry: string): string {
     }
   }
   switch (entry) {
+    case HOME_URL:
+      return "Bicho Browser";
     case BANK_URL:
       return "Mi Banco";
     case PHISHING_URL:
@@ -125,8 +128,10 @@ function HomePage({ onNavigate }: BrowserPageProps) {
   return (
     <div className="browser-home">
       <div className="browser-home__hero">
-        <p className="browser-badge">NOVA OS</p>
-        <h2>Nova Browser</h2>
+        <div className="browser-home__logo" aria-hidden="true">
+          <FontAwesomeIcon icon={faBug} />
+        </div>
+        <h2>Bicho Browser</h2>
         <form
           className="home-search"
           onSubmit={(event) => {
@@ -597,10 +602,13 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
   }
 
   return (
-    <section className="browser-window" aria-label="Navegador">
+    <section className="browser-window" aria-label="Bicho Browser">
       <div className="browser-tabs">
         <div className="browser-tab">
-          <FontAwesomeIcon icon={faGlobe} className="browser-tab__icon" />
+          <FontAwesomeIcon
+            icon={currentEntry === HOME_URL ? faBug : faGlobe}
+            className="browser-tab__icon"
+          />
           <span className="browser-tab__title">{getTabTitle(currentEntry)}</span>
           <button
             type="button"
