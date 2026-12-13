@@ -1,15 +1,28 @@
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowRight,
   faBug,
+  faChevronLeft,
+  faChevronRight,
   faCircleCheck,
+  faComments,
   faEnvelope,
+  faEnvelopeOpenText,
   faFlag,
+  faLockOpen,
   faPlay,
   faRotateLeft,
+  faShieldHalved,
   faTerminal,
+  faTriangleExclamation,
+  faUserSecret,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useRef, useState } from "react";
+import {
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import "./ControlApp.css";
 
 type SimulationPhase = "idle" | "running" | "finished";
@@ -35,6 +48,203 @@ const PHASE_LABELS: Record<SimulationPhase, string> = {
   finished: "Finalizada",
 };
 
+interface PresentationSlide {
+  id: string;
+  icon: IconDefinition;
+  kicker: string;
+  title: string;
+  bullets: string[];
+}
+
+const PRESENTATION_SLIDES: PresentationSlide[] = [
+  {
+    id: "portada",
+    icon: faShieldHalved,
+    kicker: "Phishing Lab · Clase de seguridad",
+    title: "Aprende a identificar el engaño antes de hacer clic",
+    bullets: [
+      "Una demostración interactiva para toda la clase",
+      "Verás el ataque paso a paso y cómo prevenirlo",
+    ],
+  },
+  {
+    id: "que-es",
+    icon: faUserSecret,
+    kicker: "El concepto",
+    title: "¿Qué es el phishing?",
+    bullets: [
+      "Es un engaño que suplanta a alguien de confianza (un banco, una tienda, un servicio).",
+      "Busca que entregues datos: contraseñas, códigos o datos bancarios.",
+      "No rompe sistemas: engaña a las personas (ingeniería social).",
+    ],
+  },
+  {
+    id: "como-funciona",
+    icon: faEnvelopeOpenText,
+    kicker: "El ataque, paso a paso",
+    title: "Así funciona en nuestra simulación",
+    bullets: [
+      "El atacante prepara un correo que parece una alerta del banco.",
+      "La víctima lo recibe y, con prisa, abre el enlace.",
+      "La página falsa pide «verificar» su identidad.",
+      "Si entrega sus datos, el atacante entra a su cuenta demo.",
+    ],
+  },
+  {
+    id: "senales",
+    icon: faTriangleExclamation,
+    kicker: "Detalles que delatan",
+    title: "Señales de alarma",
+    bullets: [
+      "El dominio es parecido, pero no es el oficial: mi-banco-seguridad.local ≠ mi-banco.local.",
+      "Urgencia y amenazas: «verifica ahora o perderás tu cuenta».",
+      "Te piden la contraseña fuera del sitio habitual del banco.",
+      "Remitente genérico o con dirección rara, aunque el nombre «se vea» oficial.",
+    ],
+  },
+  {
+    id: "consecuencias",
+    icon: faLockOpen,
+    kicker: "Si caes en la trampa",
+    title: "Las consecuencias",
+    bullets: [
+      "El atacante inicia sesión como tú en la cuenta demo.",
+      "Puede ver tu saldo y movimientos.",
+      "Y representamos una transferencia fraudulenta ficticia.",
+      "En la vida real: robo de dinero, suplantación y pérdida de cuentas.",
+    ],
+  },
+  {
+    id: "prevencion",
+    icon: faShieldHalved,
+    kicker: "Protégete",
+    title: "Cómo prevenirlo",
+    bullets: [
+      "Verifica siempre el dominio antes de escribir tu contraseña.",
+      "Entra al banco desde tu navegador o app, nunca desde enlaces de correo.",
+      "Desconfía de la urgencia: respira y comprueba con calma.",
+      "Usa contraseñas únicas y activa la doble verificación (2FA).",
+    ],
+  },
+  {
+    id: "conclusiones",
+    icon: faComments,
+    kicker: "Para terminar",
+    title: "La mejor defensa empieza por dudar",
+    bullets: [
+      "Pregúntate siempre: ¿quién me escribe, desde dónde y por qué tanta prisa?",
+      "Compartir lo aprendido hoy también protege a tu familia y amigos.",
+      "¿Preguntas?",
+    ],
+  },
+];
+
+/**
+ * Diapositivas para explicar la clase en voz alta sin salir de NOVA OS.
+ * Se navegan con las flechas del teclado o con los botones inferiores;
+ * en la diapositiva del ataque hay accesos para mostrar la demo en vivo.
+ */
+function PresentationSlides({
+  onOpenApp,
+}: {
+  onOpenApp: (appId: string) => void;
+}) {
+  const [slideIndex, setSlideIndex] = useState(0);
+  const slide = PRESENTATION_SLIDES[slideIndex];
+
+  const goToSlide = (nextIndex: number) => {
+    setSlideIndex(
+      Math.min(Math.max(nextIndex, 0), PRESENTATION_SLIDES.length - 1),
+    );
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowRight" || event.key === "PageDown") {
+      event.preventDefault();
+      goToSlide(slideIndex + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      event.preventDefault();
+      goToSlide(slideIndex - 1);
+    }
+  };
+
+  return (
+    <div
+      className="presentation"
+      tabIndex={0}
+      autoFocus
+      onKeyDown={handleKeyDown}
+      aria-label="Presentación para la clase"
+    >
+      <div className="presentation__slide" key={slide.id}>
+        <div className="presentation__icon" aria-hidden="true">
+          <FontAwesomeIcon icon={slide.icon} />
+        </div>
+        <p className="presentation__kicker">{slide.kicker}</p>
+        <h3>{slide.title}</h3>
+
+        {slide.bullets.length > 0 && (
+          <ul className="presentation__bullets">
+            {slide.bullets.map((bullet) => (
+              <li key={bullet}>{bullet}</li>
+            ))}
+          </ul>
+        )}
+
+        {slide.id === "como-funciona" && (
+          <div className="presentation__actions">
+            <button type="button" className="control-button" onClick={() => onOpenApp("terminal")}>
+              <FontAwesomeIcon icon={faTerminal} /> Ver la terminal
+            </button>
+            <button type="button" className="control-button" onClick={() => onOpenApp("mail")}>
+              <FontAwesomeIcon icon={faEnvelope} /> Ver el correo
+            </button>
+            <button type="button" className="control-button" onClick={() => onOpenApp("browser")}>
+              <FontAwesomeIcon icon={faBug} /> Ver Bicho Browser
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="presentation__nav">
+        <button
+          type="button"
+          className="presentation__nav-button"
+          onClick={() => goToSlide(slideIndex - 1)}
+          disabled={slideIndex === 0}
+          aria-label="Diapositiva anterior"
+        >
+          <FontAwesomeIcon icon={faChevronLeft} />
+        </button>
+        <div className="presentation__dots">
+          {PRESENTATION_SLIDES.map((candidate, index) => (
+            <button
+              key={candidate.id}
+              type="button"
+              className={`presentation__dot${index === slideIndex ? " is-active" : ""}`}
+              onClick={() => goToSlide(index)}
+              aria-label={`Ir a la diapositiva ${index + 1}: ${candidate.title}`}
+              aria-current={index === slideIndex || undefined}
+            />
+          ))}
+        </div>
+        <span className="presentation__counter">
+          {slideIndex + 1} / {PRESENTATION_SLIDES.length}
+        </span>
+        <button
+          type="button"
+          className="presentation__nav-button"
+          onClick={() => goToSlide(slideIndex + 1)}
+          disabled={slideIndex >= PRESENTATION_SLIDES.length - 1}
+          aria-label="Diapositiva siguiente"
+        >
+          <FontAwesomeIcon icon={faChevronRight} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 interface ControlAppProps {
   username: string;
   /** Abre/enfoca otra app del escritorio desde los accesos rápidos. */
@@ -46,7 +256,7 @@ interface ControlAppProps {
  * Fase local: estado, etapas y eventos se gestionan en memoria hasta que
  * exista la sincronización en tiempo real con Socket.IO.
  */
-export function ControlApp({ username, onOpenApp }: ControlAppProps) {
+function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
   const [phase, setPhase] = useState<SimulationPhase>("idle");
   const [stageIndex, setStageIndex] = useState(0);
   const [events, setEvents] = useState<SimulationEvent[]>([
@@ -239,6 +449,45 @@ export function ControlApp({ username, onOpenApp }: ControlAppProps) {
             Entorno ficticio: sin datos, correos ni transferencias reales.
           </p>
         </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Panel de control del atacante con dos modos a elegir arriba:
+ * «Presentación» (diapositivas para explicar la clase) y «Control»
+ * (administrar la simulación). Por defecto abre en Presentación.
+ */
+export function ControlApp({ username, onOpenApp }: ControlAppProps) {
+  const [mode, setMode] = useState<"slides" | "control">("slides");
+
+  return (
+    <div className="control-shell">
+      <div className="control-mode-switch" role="group" aria-label="Modo del panel">
+        <button
+          type="button"
+          className={mode === "slides" ? "is-active" : ""}
+          onClick={() => setMode("slides")}
+          aria-pressed={mode === "slides"}
+        >
+          Presentación
+        </button>
+        <button
+          type="button"
+          className={mode === "control" ? "is-active" : ""}
+          onClick={() => setMode("control")}
+          aria-pressed={mode === "control"}
+        >
+          Control
+        </button>
+      </div>
+      <div className="control-shell__body">
+        {mode === "slides" ? (
+          <PresentationSlides onOpenApp={onOpenApp} />
+        ) : (
+          <SimulationControlPanel username={username} onOpenApp={onOpenApp} />
+        )}
       </div>
     </div>
   );
