@@ -1,45 +1,96 @@
-/* Panel flotante de ajustes. Se posiciona bajo la Topbar, a la derecha. */
+/* Ajustes como modal: fondo oscurecido + caja centrada con aside interior. */
 
-.settings-panel {
+.settings-backdrop {
   position: absolute;
-  top: 56px;
-  right: 16px;
-  z-index: 30;
-  width: min(430px, calc(100vw - 32px));
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
   padding: 16px;
-  border-radius: 16px;
-  background: rgba(13, 20, 32, 0.92);
+  background: rgba(4, 8, 14, 0.55);
+}
+
+.settings-modal {
+  display: flex;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(13, 20, 32, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(10px);
 }
 
-.settings-panel__header {
+/* ---------- Aside de secciones ---------- */
+
+.settings-aside {
+  flex-shrink: 0;
+  width: 200px;
+  padding: 18px 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.settings-aside h2 {
+  margin: 0 0 14px;
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-aside__item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #9fb0c3;
+  font-size: 14px;
+  text-align: left;
+}
+
+.settings-aside__item.is-active {
+  background: rgba(77, 163, 255, 0.18);
+  color: #e6edf3;
+}
+
+/* ---------- Contenido principal ---------- */
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.settings-main__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
 
-.settings-panel__header h2 {
+.settings-main__header h3 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
 }
 
-.settings-panel__close {
+.settings-close {
   width: 28px;
   height: 28px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #e6edf3;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
 
-.settings-panel__close:hover {
+.settings-close:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -48,6 +99,8 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
+
+/* ---------- Miniaturas de fondo ---------- */
 
 .wallpaper-option {
   padding: 0;

@@ -1,7 +1,4 @@
-import {
-  faBatteryFull,
-  faGear,
-} from "@fortawesome/free-solid-svg-icons";
+import { faBatteryFull } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 
@@ -10,13 +7,7 @@ import { useEffect, useState } from "react";
  * Por ahora solo muestra información: el reloj se actualiza cada segundo
  * con useEffect/useState, sin conexión al backend.
  */
-interface TopbarProps {
-  /** Alterna el panel de ajustes (lo controla Desktop). */
-  onSettingsClick?: () => void;
-  settingsExpanded?: boolean;
-}
-
-export function Topbar({ onSettingsClick, settingsExpanded = false }: TopbarProps) {
+export function Topbar() {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -48,16 +39,6 @@ export function Topbar({ onSettingsClick, settingsExpanded = false }: TopbarProp
         </span>
         <span>{date}</span>
         <span>{time}</span>
-        <button
-          type="button"
-          className="topbar__button"
-          onClick={onSettingsClick}
-          aria-expanded={settingsExpanded}
-          aria-haspopup="dialog"
-          aria-label="Ajustes"
-        >
-          <FontAwesomeIcon icon={faGear} />
-        </button>
       </div>
     </header>
   );

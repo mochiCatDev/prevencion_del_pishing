@@ -84,6 +84,13 @@ export function Desktop() {
     WALLPAPERS.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
     WALLPAPERS[0];
 
+  // Por ahora solo «Ajustes» hace algo; el resto abrirá ventanas en su fase.
+  const handleDockItemClick = (id: string) => {
+    if (id === "settings") {
+      setIsSettingsOpen(true);
+    }
+  };
+
   return (
     <div
       className="desktop"
@@ -94,12 +101,9 @@ export function Desktop() {
         backgroundRepeat: "no-repeat",
       }}
     >
-      <Topbar
-        onSettingsClick={() => setIsSettingsOpen((open) => !open)}
-        settingsExpanded={isSettingsOpen}
-      />
+      <Topbar />
       <Workspace />
-      <Dock items={DOCK_ITEMS} />
+      <Dock items={DOCK_ITEMS} onItemClick={handleDockItemClick} />
       {isSettingsOpen && (
         <SettingsPanel
           wallpapers={WALLPAPERS}

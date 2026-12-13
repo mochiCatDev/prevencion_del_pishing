@@ -48,14 +48,6 @@
   background: #3fb68b;
 }
 
-.topbar__button {
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e6edf3;
-}
-
 /* ---------- Workspace (§7.5) ---------- */
 
 .workspace {
@@ -80,6 +72,7 @@
 }
 
 .dock__item {
+  cursor: pointer;
   width: 52px;
   height: 52px;
   border-radius: 14px;

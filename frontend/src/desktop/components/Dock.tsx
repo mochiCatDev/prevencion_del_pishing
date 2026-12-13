@@ -10,13 +10,16 @@ export interface DockItem {
 
 interface DockProps {
   items: DockItem[];
+  /** Avisa qué icono se pulsó. Abrir/enfocar ventanas llegará con el WindowManager. */
+  onItemClick?: (id: string) => void;
 }
 
 /**
  * Dock inferior (idea.md §7.6).
- * En esta fase es solo visual: todavía no abre ni enfoca ventanas.
+ * Por ahora solo reacciona «Ajustes» (abre su modal desde Desktop);
+ * el resto de iconos no abre nada todavía.
  */
-export function Dock({ items }: DockProps) {
+export function Dock({ items, onItemClick }: DockProps) {
   return (
     <nav className="dock" aria-label="Aplicaciones">
       {items.map((item) => (
@@ -26,6 +29,7 @@ export function Dock({ items }: DockProps) {
           className="dock__item"
           title={item.label}
           aria-label={item.label}
+          onClick={() => onItemClick?.(item.id)}
         >
           <FontAwesomeIcon icon={item.icon} />
         </button>
