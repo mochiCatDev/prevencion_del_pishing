@@ -463,7 +463,12 @@ function getYouTubeEmbedUrl(rawUrl: string): string | null {
 
     if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return null;
 
-    const params = new URLSearchParams({ rel: "0" });
+    // origin: identifica al sitio que incrusta (necesario para evitar el
+    // "Error 153" del reproductor, junto a un referrerpolicy adecuado).
+    const params = new URLSearchParams({
+      rel: "0",
+      origin: window.location.origin,
+    });
     const startParam =
       url.searchParams.get("start") ?? url.searchParams.get("t") ?? "";
     const startSeconds = startParam.match(/^(\d+)s?$/)?.[1];
@@ -497,9 +502,12 @@ function getVimeoEmbedUrl(rawUrl: string): string | null {
  */
 function ExternalPage({ url }: { url: string }) {
   const hostname = getHostname(url);
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(url);
+  const vimeoEmbedUrl = getVimeoEmbedUrl(url);
+  const isOfficialEmbed = youtubeEmbedUrl !== null || vimeoEmbedUrl !== null;
   const frameSrc =
-    getYouTubeEmbedUrl(url) ??
-    getVimeoEmbedUrl(url) ??
+    youtubeEmbedUrl ??
+    vimeoEmbedUrl ??
     `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
 
   return (
@@ -510,7 +518,11 @@ function ExternalPage({ url }: { url: string }) {
         title={`Sitio web ${hostname}`}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
         allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerPolicy="no-referrer"
+        // El reproductor oficial de YouTube/Vimeo necesita recibir el Referer
+        // con nuestro origen; sin él muestra "Error 153". El proxy no.
+        referrerPolicy={
+          isOfficialEmbed ? "strict-origin-when-cross-origin" : "no-referrer"
+        }
         allowFullScreen
       />
     </div>
