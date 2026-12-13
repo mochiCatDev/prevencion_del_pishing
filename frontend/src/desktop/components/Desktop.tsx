@@ -8,6 +8,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { BrowserApp } from "../../applications/browser/BrowserApp";
+import { ControlApp } from "../../applications/control/ControlApp";
 import { MailApp } from "../../applications/mail/MailApp";
 import { TerminalApp } from "../../applications/terminal/TerminalApp";
 import {
@@ -109,7 +110,8 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
     WALLPAPERS[0];
 
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
-  // Por ahora tienen ventana: Ajustes, Bicho Browser, Correo y Terminal (atacante).
+  // Tienen ventana: Ajustes, Bicho Browser, Correo y, solo atacante,
+  // Terminal y Panel de control.
   const handleDockItemClick = (id: string) => {
     if (id === "settings") {
       openWindow({ appId: "settings", title: "Ajustes", width: 760, height: 480 });
@@ -124,12 +126,22 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
       openWindow({ appId: "terminal", title: "Terminal", width: 720, height: 460 });
     } else if (id === "mail") {
       openWindow({ appId: "mail", title: "Correo", width: 980, height: 620 });
+    } else if (id === "control" && desktopRole === "attacker") {
+      openWindow({
+        appId: "control",
+        title: "Panel de control",
+        width: 940,
+        height: 640,
+      });
     }
   };
 
-  // La terminal es exclusiva del atacante: a la víctima ni le aparece.
+  // Terminal y Panel de control son exclusivos del atacante:
+  // a la víctima ni siquiera le aparecen en el Dock.
+  const attackerOnlyAppIds = new Set(["terminal", "control"]);
   const visibleDockItems = DOCK_ITEMS.filter(
-    (item) => item.id !== "terminal" || desktopRole === "attacker",
+    (item) =>
+      !attackerOnlyAppIds.has(item.id) || desktopRole === "attacker",
   );
   const dockItemsWithActiveState = visibleDockItems.map((item) => ({
     ...item,
@@ -172,12 +184,16 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
               />
             ),
             mail: <MailApp username={username} desktopRole={desktopRole} />,
+            control: (
+              <ControlApp username={username} onOpenApp={handleDockItemClick} />
+            ),
           }}
           iconByAppId={{
             settings: <FontAwesomeIcon icon={faGear} />,
             browser: <FontAwesomeIcon icon={faBug} />,
             terminal: <FontAwesomeIcon icon={faTerminal} />,
             mail: <FontAwesomeIcon icon={faEnvelope} />,
+            control: <FontAwesomeIcon icon={faSliders} />,
           }}
           hideTitlebarForAppIds={["browser"]}
           onClose={closeWindow}
