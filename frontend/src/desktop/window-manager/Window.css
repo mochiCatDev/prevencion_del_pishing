@@ -138,14 +138,4 @@
   cursor: nwse-resize;
 }
 
-.window__resize::after {
-  content: "";
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-  width: 10px;
-  height: 10px;
-  border-right: 2px solid rgba(255, 255, 255, 0.35);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.35);
-  border-bottom-right-radius: 4px;
-}
+/* Sin glifo visible: las zonas de resize son invisibles (solo cursor). */
