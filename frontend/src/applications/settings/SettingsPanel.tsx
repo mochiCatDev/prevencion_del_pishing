@@ -1,3 +1,5 @@
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import "./SettingsPanel.css";
 
 /** Fondo de pantalla seleccionable en Ajustes. */
@@ -35,7 +37,7 @@ export function SettingsPanel({
           onClick={onClose}
           aria-label="Cerrar ajustes"
         >
-          ×
+          <FontAwesomeIcon icon={faXmark} />
         </button>
       </div>
 

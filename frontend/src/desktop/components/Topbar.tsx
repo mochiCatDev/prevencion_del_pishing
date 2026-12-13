@@ -1,3 +1,8 @@
+import {
+  faBatteryFull,
+  faGear,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 
 /**
@@ -38,7 +43,9 @@ export function Topbar({ onSettingsClick, settingsExpanded = false }: TopbarProp
           <span className="topbar__status-dot" aria-hidden="true" />
           Conectado
         </span>
-        <span>Batería 100%</span>
+        <span role="img" aria-label="Batería 100%" title="Batería 100%">
+          <FontAwesomeIcon icon={faBatteryFull} />
+        </span>
         <span>{date}</span>
         <span>{time}</span>
         <button
@@ -49,7 +56,7 @@ export function Topbar({ onSettingsClick, settingsExpanded = false }: TopbarProp
           aria-haspopup="dialog"
           aria-label="Ajustes"
         >
-          Ajustes
+          <FontAwesomeIcon icon={faGear} />
         </button>
       </div>
     </header>

@@ -1,7 +1,11 @@
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 /** Item visual del Dock. En fases posteriores vendrá del AppRegistry. */
 export interface DockItem {
   id: string;
   label: string;
+  icon: IconDefinition;
 }
 
 interface DockProps {
@@ -23,8 +27,7 @@ export function Dock({ items }: DockProps) {
           title={item.label}
           aria-label={item.label}
         >
-          {/* Placeholder: el icono real llegará con Lucide en feature/dock */}
-          {item.label.charAt(0)}
+          <FontAwesomeIcon icon={item.icon} />
         </button>
       ))}
     </nav>

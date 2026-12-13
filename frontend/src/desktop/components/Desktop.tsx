@@ -1,3 +1,11 @@
+import {
+  faBuildingColumns,
+  faEnvelope,
+  faGear,
+  faGlobe,
+  faSliders,
+  faTerminal,
+} from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import {
   SettingsPanel,
@@ -11,12 +19,12 @@ import "./Desktop.css";
 // TEMPORAL: lista visual para el layout. Procederá del AppRegistry
 // (idea.md §9) cuando exista, sin cambiar Topbar/Workspace/Dock.
 const DOCK_ITEMS: DockItem[] = [
-  { id: "terminal", label: "Terminal" },
-  { id: "browser", label: "Navegador" },
-  { id: "mail", label: "Correo" },
-  { id: "banking", label: "Banco" },
-  { id: "settings", label: "Ajustes" },
-  { id: "control", label: "Control" },
+  { id: "terminal", label: "Terminal", icon: faTerminal },
+  { id: "browser", label: "Navegador", icon: faGlobe },
+  { id: "mail", label: "Correo", icon: faEnvelope },
+  { id: "banking", label: "Banco", icon: faBuildingColumns },
+  { id: "settings", label: "Ajustes", icon: faGear },
+  { id: "control", label: "Control", icon: faSliders },
 ];
 
 const WALLPAPERS: WallpaperOption[] = [
