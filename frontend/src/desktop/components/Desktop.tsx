@@ -10,6 +10,7 @@ import {
   SettingsPanel,
   type WallpaperOption,
 } from "../../applications/settings/SettingsPanel";
+import type { AccountRole, DesktopRole } from "../../services/auth";
 import { Dock, type DockItem } from "./Dock";
 import { Topbar } from "./Topbar";
 import { Workspace } from "./Workspace";
@@ -65,7 +66,14 @@ function getInitialWallpaperId(): string {
  * Aquí vive el estado del fondo elegido: Desktop es la única fuente.
  * La elección se persiste en localStorage como preferencia del usuario.
  */
-export function Desktop() {
+interface DesktopProps {
+  username: string;
+  accountRole: AccountRole;
+  desktopRole: DesktopRole;
+  onLogout: () => void;
+}
+
+export function Desktop({ username, accountRole, desktopRole, onLogout }: DesktopProps) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState(
     getInitialWallpaperId,
@@ -110,6 +118,11 @@ export function Desktop() {
           selectedId={selectedWallpaperId}
           onSelect={setSelectedWallpaperId}
           onClose={() => setIsSettingsOpen(false)}
+          userName={username}
+          userMeta={`${accountRole === "admin" ? "Administrador" : "Usuario"} · ${
+            desktopRole === "attacker" ? "Atacante" : "Víctima"
+          }`}
+          onLogout={onLogout}
         />
       )}
     </div>

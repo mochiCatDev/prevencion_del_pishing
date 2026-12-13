@@ -1,4 +1,4 @@
-import { faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faRightFromBracket, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect } from "react";
 import "./SettingsPanel.css";
@@ -16,6 +16,11 @@ interface SettingsPanelProps {
   selectedId: string;
   onSelect: (id: string) => void;
   onClose: () => void;
+  /** Usuario con sesión iniciada (se muestra en el aside). */
+  userName: string;
+  /** Etiqueta secundaria del usuario, p. ej. "Administrador · Atacante". */
+  userMeta: string;
+  onLogout: () => void;
 }
 
 /**
@@ -29,6 +34,9 @@ export function SettingsPanel({
   selectedId,
   onSelect,
   onClose,
+  userName,
+  userMeta,
+  onLogout,
 }: SettingsPanelProps) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -51,6 +59,16 @@ export function SettingsPanel({
     >
       <section className="settings-modal" role="dialog" aria-modal="true" aria-label="Ajustes">
         <aside className="settings-aside">
+          <div className="settings-aside__user">
+            <span className="settings-aside__avatar" aria-hidden="true">
+              {userName.charAt(0).toUpperCase()}
+            </span>
+            <div className="settings-aside__identity">
+              <p className="settings-aside__name">{userName}</p>
+              <p className="settings-aside__meta">{userMeta}</p>
+            </div>
+          </div>
+
           <h2>Ajustes</h2>
           <nav aria-label="Secciones de ajustes">
             <button
@@ -61,6 +79,14 @@ export function SettingsPanel({
               Fondos de pantalla
             </button>
           </nav>
+
+          <button
+            type="button"
+            className="settings-aside__logout"
+            onClick={onLogout}
+          >
+            <FontAwesomeIcon icon={faRightFromBracket} /> Cerrar sesión
+          </button>
         </aside>
 
         <div className="settings-main">
