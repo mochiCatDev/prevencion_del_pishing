@@ -1,8 +1,13 @@
 import {
   faArrowLeft,
   faArrowRight,
+  faBuildingColumns,
+  faEnvelope,
   faGlobe,
+  faHouse,
+  faMagnifyingGlass,
   faRotateRight,
+  faShieldHalved,
   faTriangleExclamation,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -11,6 +16,7 @@ import { useState, type FormEvent } from "react";
 import "./BrowserApp.css";
 
 // Direcciones internas de la red ficticia (idea.md §11.2): no son dominios reales.
+const HOME_URL = "inicio.local";
 const BANK_URL = "mi-banco.local";
 const PHISHING_URL = "mi-banco-seguridad.local";
 const MAIL_URL = "mail.local";
@@ -26,6 +32,89 @@ function normalizeUrl(raw: string): string {
 
 interface BrowserPageProps {
   onNavigate: (url: string) => void;
+}
+
+/** Página principal del navegador: buscador, acceso directo al banco y tiles. */
+function HomePage({ onNavigate }: BrowserPageProps) {
+  const [query, setQuery] = useState("");
+
+  return (
+    <div className="browser-home">
+      <div className="browser-home__hero">
+        <p className="browser-badge">Página principal</p>
+        <h2>Bienvenido a NOVA OS Browser</h2>
+        <p>
+          Tu espacio en la red simulada. Entra al banco con el acceso directo
+          o escribe una dirección en la barra superior.
+        </p>
+        <form
+          className="home-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onNavigate(query);
+          }}
+        >
+          <FontAwesomeIcon icon={faMagnifyingGlass} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Escribe una dirección, por ejemplo mi-banco.local"
+            aria-label="Buscar o escribir una dirección"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="submit" aria-label="Ir">
+            <FontAwesomeIcon icon={faArrowRight} />
+          </button>
+        </form>
+      </div>
+
+      <button
+        type="button"
+        className="home-bank-card"
+        onClick={() => onNavigate(BANK_URL)}
+      >
+        <span className="home-bank-card__icon" aria-hidden="true">
+          <FontAwesomeIcon icon={faBuildingColumns} />
+        </span>
+        <span className="home-bank-card__texts">
+          <strong>Mi Banco</strong>
+          <span>{BANK_URL} · Tu cuenta de demostración</span>
+        </span>
+        <span className="home-bank-card__pill">Acceso directo</span>
+        <FontAwesomeIcon icon={faArrowRight} className="home-bank-card__arrow" />
+      </button>
+
+      <div className="home-tiles">
+        <button
+          type="button"
+          className="home-tile"
+          onClick={() => onNavigate(PHISHING_URL)}
+        >
+          <span className="home-tile__icon" aria-hidden="true">
+            <FontAwesomeIcon icon={faShieldHalved} />
+          </span>
+          <span>
+            <strong>Alertas de seguridad</strong>
+            <span>{PHISHING_URL}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="home-tile"
+          onClick={() => onNavigate(MAIL_URL)}
+        >
+          <span className="home-tile__icon" aria-hidden="true">
+            <FontAwesomeIcon icon={faEnvelope} />
+          </span>
+          <span>
+            <strong>Correo</strong>
+            <span>{MAIL_URL}</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Banco ficticio legítimo: acceso demo y vista de cuenta con datos inventados. */
@@ -217,7 +306,7 @@ function NotFoundPage({ url, onNavigate }: { url: string } & BrowserPageProps) {
         disponibles:
       </p>
       <ul className="browser-sites">
-        {[BANK_URL, PHISHING_URL, MAIL_URL].map((site) => (
+        {[HOME_URL, BANK_URL, PHISHING_URL, MAIL_URL].map((site) => (
           <li key={site}>
             <button type="button" className="browser-link" onClick={() => onNavigate(site)}>
               {site}
@@ -238,9 +327,9 @@ interface BrowserAppProps {
  * Todavía sin WindowManager: ventana centrada fija sobre el escritorio.
  */
 export function BrowserApp({ onClose }: BrowserAppProps) {
-  const [history, setHistory] = useState<string[]>([BANK_URL]);
+  const [history, setHistory] = useState<string[]>([HOME_URL]);
   const [historyIndex, setHistoryIndex] = useState(0);
-  const [addressDraft, setAddressDraft] = useState(BANK_URL);
+  const [addressDraft, setAddressDraft] = useState(HOME_URL);
   const [reloadKey, setReloadKey] = useState(0);
 
   const currentUrl = history[historyIndex];
@@ -302,6 +391,14 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
         >
           <FontAwesomeIcon icon={faRotateRight} />
         </button>
+        <button
+          type="button"
+          className="browser-navbtn"
+          onClick={() => navigate(HOME_URL)}
+          aria-label="Página principal"
+        >
+          <FontAwesomeIcon icon={faHouse} />
+        </button>
 
         <form className="browser-address" onSubmit={handleAddressSubmit}>
           <FontAwesomeIcon icon={faGlobe} className="browser-address__icon" />
@@ -329,7 +426,9 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
       </div>
 
       <div className="browser-body" key={reloadKey}>
-        {currentUrl === BANK_URL ? (
+        {currentUrl === HOME_URL ? (
+          <HomePage onNavigate={navigate} />
+        ) : currentUrl === BANK_URL ? (
           <BankHomePage onNavigate={navigate} />
         ) : currentUrl === PHISHING_URL ? (
           <PhishingPage onNavigate={navigate} />
