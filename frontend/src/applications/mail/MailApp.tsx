@@ -1,5 +1,4 @@
 import {
-  faEnvelope,
   faInbox,
   faMagnifyingGlass,
   faPaperPlane,
@@ -187,10 +186,6 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
   return (
     <div className="mail-app">
       <aside className="mail-sidebar">
-        <p className="mail-sidebar__brand">
-          <FontAwesomeIcon icon={faEnvelope} /> Correo NOVA
-        </p>
-
         <button
           type="button"
           className="mail-compose-button"
