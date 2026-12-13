@@ -28,10 +28,11 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
-/* Maximizada ocupa el área de trabajo: entre la Topbar (44px) y el Dock (88px). */
+/* Maximizada ocupa casi toda la pantalla: desde bajo la Topbar (44px)
+   hasta el borde inferior, por encima del Dock. */
 .window.is-maximized {
   top: 44px;
-  bottom: 88px;
+  bottom: 0;
   left: 0;
   right: 0;
   width: auto;
