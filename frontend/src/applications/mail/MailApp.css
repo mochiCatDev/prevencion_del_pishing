@@ -168,10 +168,6 @@
   font-weight: 700;
 }
 
-.mail-item__avatar.is-suspicious {
-  background: rgba(248, 81, 73, 0.3);
-}
-
 .mail-item__texts {
   display: flex;
   flex: 1;
@@ -230,19 +226,6 @@
 
 .mail-reading {
   padding: 24px 28px;
-}
-
-.mail-reading__suspicious {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(248, 81, 73, 0.14);
-  border: 1px solid rgba(248, 81, 73, 0.4);
-  color: #ffb4ae;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .mail-reading h2 {

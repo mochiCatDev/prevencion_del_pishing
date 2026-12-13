@@ -171,7 +171,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
                 onCloseWindow={() => closeWindow("terminal")}
               />
             ),
-            mail: <MailApp username={username} />,
+            mail: <MailApp username={username} desktopRole={desktopRole} />,
           }}
           iconByAppId={{
             settings: <FontAwesomeIcon icon={faGear} />,

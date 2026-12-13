@@ -5,10 +5,10 @@ import {
   faPaperPlane,
   faPen,
   faReply,
-  faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState, type FormEvent } from "react";
+import type { DesktopRole } from "../../services/auth";
 import "./MailApp.css";
 
 type MailFolder = "inbox" | "sent";
@@ -22,20 +22,20 @@ interface MailMessage {
   body: string;
   time: string;
   unread: boolean;
-  suspicious?: boolean;
 }
 
-const INITIAL_MESSAGES: MailMessage[] = [
+// Buzón de ejemplo de la víctima. El correo falso va mezclado sin
+// ninguna marca visual: tiene que parecer normal, como en la vida real.
+const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
   {
     id: "m-phishing",
     folder: "inbox",
-    from: "Banco Seguro <alertas@mi-banco-seguridad.local>",
+    from: "Mi Banco <alertas@mi-banco-seguridad.local>",
     to: "david@nova.demo",
-    subject: "URGENTE: verifica tu cuenta ahora",
+    subject: "Acción requerida: verifica tu cuenta",
     body: "Hola,\n\nDetectamos un acceso inusual a tu cuenta. Para evitar el bloqueo inmediato, verifica tu identidad ahora.\n\nSi no lo haces en los próximos minutos, perderás el acceso a Mi Banco.\n\n— Banco Seguro, Centro de Alertas",
     time: "09:42",
     unread: true,
-    suspicious: true,
   },
   {
     id: "m-bank-statement",
@@ -58,6 +58,36 @@ const INITIAL_MESSAGES: MailMessage[] = [
     unread: false,
   },
   {
+    id: "m-streaming",
+    folder: "inbox",
+    from: "Nova Streaming <novedades@nova-streaming.local>",
+    to: "david@nova.demo",
+    subject: "Tu resumen de series de esta semana",
+    body: "Hola,\n\nEstas son las novedades de esta semana según tus gustos.\n\nLa nueva temporada de tu serie favorita ya está disponible en la demo.\n\n— Nova Streaming",
+    time: "Dom",
+    unread: false,
+  },
+  {
+    id: "m-family",
+    folder: "inbox",
+    from: "Mamá <mama@nova.demo>",
+    to: "david@nova.demo",
+    subject: "Recuerda tu cita del viernes",
+    body: "Hola,\n\nRecuerda que el viernes tienes tu cita. Salimos a las cuatro, no llegues tarde.\n\nUn abrazo,\nMamá",
+    time: "Sáb",
+    unread: false,
+  },
+  {
+    id: "m-store",
+    folder: "inbox",
+    from: "Tienda Nova <pedidos@tienda-nova.local>",
+    to: "david@nova.demo",
+    subject: "Tu pedido demo fue entregado",
+    body: "Hola,\n\nTu pedido de demostración fue entregado.\n\nProducto: Artículo de ejemplo\nEstado: entregado\n\n— Tienda Nova",
+    time: "Vie",
+    unread: false,
+  },
+  {
     id: "m-sent-example",
     folder: "sent",
     from: "Tú (demo)",
@@ -76,6 +106,7 @@ function getSnippet(message: MailMessage): string {
 
 interface MailAppProps {
   username: string;
+  desktopRole: DesktopRole;
 }
 
 /**
@@ -83,10 +114,15 @@ interface MailAppProps {
  * Los mensajes son de demostración y «Enviar» solo guarda una copia
  * local en Enviados; la sincronización real llegará con el backend.
  */
-export function MailApp({ username }: MailAppProps) {
-  const [messages, setMessages] = useState<MailMessage[]>(INITIAL_MESSAGES);
+export function MailApp({ username, desktopRole }: MailAppProps) {
+  // El atacante empieza con el correo vacío; la víctima, con ejemplos.
+  const [messages, setMessages] = useState<MailMessage[]>(() =>
+    desktopRole === "attacker" ? [] : VICTIM_EXAMPLE_MESSAGES,
+  );
   const [folder, setFolder] = useState<MailFolder>("inbox");
-  const [selectedId, setSelectedId] = useState<string | null>("m-phishing");
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    desktopRole === "attacker" ? null : "m-phishing",
+  );
   const [query, setQuery] = useState("");
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [draftTo, setDraftTo] = useState("");
@@ -209,10 +245,7 @@ export function MailApp({ username }: MailAppProps) {
               className={`mail-item${message.id === selectedId && !isComposeOpen ? " is-selected" : ""}${message.unread ? " is-unread" : ""}`}
               onClick={() => handleSelectMessage(message.id)}
             >
-              <span
-                className={`mail-item__avatar${message.suspicious ? " is-suspicious" : ""}`}
-                aria-hidden="true"
-              >
+              <span className="mail-item__avatar" aria-hidden="true">
                 {message.from.charAt(0).toUpperCase()}
               </span>
               <span className="mail-item__texts">
@@ -277,18 +310,9 @@ export function MailApp({ username }: MailAppProps) {
           </form>
         ) : selectedMessage ? (
           <article className="mail-reading">
-            {selectedMessage.suspicious && (
-              <p className="mail-reading__suspicious">
-                <FontAwesomeIcon icon={faTriangleExclamation} /> Sospechoso:
-                el dominio no es el del banco legítimo.
-              </p>
-            )}
             <h2>{selectedMessage.subject}</h2>
             <div className="mail-reading__meta">
-              <span
-                className={`mail-item__avatar${selectedMessage.suspicious ? " is-suspicious" : ""}`}
-                aria-hidden="true"
-              >
+              <span className="mail-item__avatar" aria-hidden="true">
                 {selectedMessage.from.charAt(0).toUpperCase()}
               </span>
               <div>
