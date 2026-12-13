@@ -63,7 +63,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       <form className="auth-card" onSubmit={handleSubmit}>
         <p className="auth-brand">NOVA OS</p>
         <h1>Iniciar sesión</h1>
-        <p className="auth-subtitle">Phishing Lab · entorno de demostración</p>
+        <p className="auth-subtitle">Bienvenido a NOVA OS</p>
 
         <div className="auth-profiles" role="group" aria-label="Selecciona tu usuario">
           {PROFILES.map((profile) => {

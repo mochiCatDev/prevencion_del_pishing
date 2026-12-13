@@ -27,28 +27,28 @@ const SERVICE_PAYMENT_AMOUNT = 350;
 const INITIAL_MOVEMENTS: BankMovement[] = [
   {
     id: "mov-1",
-    description: "Nómina demo",
+    description: "Nómina",
     category: "Ingresos",
     date: "Hoy",
     amount: 8000,
   },
   {
     id: "mov-2",
-    description: "Pago de servicio demo",
+    description: "Pago de servicio",
     category: "Servicios",
     date: "Ayer",
     amount: -350,
   },
   {
     id: "mov-3",
-    description: "Compra en tienda demo",
+    description: "Compra en tienda",
     category: "Compras",
     date: "12 dic",
     amount: -1200,
   },
   {
     id: "mov-4",
-    description: "Transferencia recibida demo",
+    description: "Transferencia recibida",
     category: "Transferencias",
     date: "10 dic",
     amount: 2500,
@@ -117,10 +117,10 @@ export function BankPage() {
 
     const amount = Number(transferAmount);
     const destination = transferTo.trim();
-    const concept = transferConcept.trim() || "Transferencia demo";
+    const concept = transferConcept.trim() || "Transferencia";
 
     if (!destination) {
-      setFormError("Escribe un destinatario demo.");
+      setFormError("Escribe un destinatario.");
       return;
     }
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -128,7 +128,7 @@ export function BankPage() {
       return;
     }
     if (amount > balance) {
-      setFormError("Saldo insuficiente para esta transferencia demo.");
+      setFormError("Saldo insuficiente para esta transferencia.");
       return;
     }
 
@@ -144,7 +144,7 @@ export function BankPage() {
       ...previous,
     ]);
     setSuccessMessage(
-      `Transferencia de ${formatMoney(amount)} enviada a ${destination} (demo).`,
+      `Transferencia de ${formatMoney(amount)} enviada a ${destination}.`,
     );
     setTransferTo("");
     setTransferAmount("");
@@ -156,7 +156,7 @@ export function BankPage() {
     setFormError(null);
     if (balance < SERVICE_PAYMENT_AMOUNT) {
       setSuccessMessage(null);
-      setFormError("Saldo insuficiente para pagar el servicio demo.");
+      setFormError("Saldo insuficiente para pagar el servicio.");
       setView("resumen");
       return;
     }
@@ -165,7 +165,7 @@ export function BankPage() {
     setMovements((previous) => [
       {
         id: `mov-service-${Date.now()}`,
-        description: "Pago de servicio demo",
+        description: "Pago de servicio",
         category: "Servicios",
         date: "Hoy",
         amount: -SERVICE_PAYMENT_AMOUNT,
@@ -173,7 +173,7 @@ export function BankPage() {
       ...previous,
     ]);
     setSuccessMessage(
-      `Servicio pagado: ${formatMoney(SERVICE_PAYMENT_AMOUNT)} (demo).`,
+      `Servicio pagado: ${formatMoney(SERVICE_PAYMENT_AMOUNT)}.`,
     );
     setView("resumen");
   };
@@ -208,37 +208,34 @@ export function BankPage() {
               <FontAwesomeIcon icon={faBuildingColumns} />
             </span>
             <div>
-              <p className="bank-badge">Mi Banco · Demo educativa</p>
-              <h2>Bienvenido a tu banco ficticio</h2>
-              <p>
-                Accede a la cuenta de demostración: saldos y movimientos son
-                inventados y no salen de tu navegador.
-              </p>
+              <p className="bank-badge">Mi Banco</p>
+              <h2>Bienvenido a Mi Banco</h2>
+              <p>Accede a tu cuenta para consultar saldos y movimientos.</p>
             </div>
           </div>
 
           <form className="bank-login__form" onSubmit={handleLogin}>
-            <label htmlFor="bank-login-user">Usuario demo</label>
+            <label htmlFor="bank-login-user">Usuario</label>
             <input
               id="bank-login-user"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
-              placeholder="usuario.demo"
+              placeholder="tu.usuario"
               autoComplete="off"
               required
             />
-            <label htmlFor="bank-login-password">Contraseña demo</label>
+            <label htmlFor="bank-login-password">Contraseña</label>
             <input
               id="bank-login-password"
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="No escribas una contraseña real"
+              placeholder="Tu contraseña"
               autoComplete="off"
               required
             />
             <button type="submit" className="bank-primary-button">
-              Entrar a la cuenta demo
+              Entrar a mi cuenta
             </button>
           </form>
 
@@ -259,8 +256,8 @@ export function BankPage() {
             <FontAwesomeIcon icon={faBuildingColumns} />
           </span>
           <div>
-            <p className="bank-badge">Mi Banco · Demo</p>
-            <strong>Hola, {username || "usuario demo"}</strong>
+            <p className="bank-badge">Mi Banco</p>
+            <strong>Hola, {username || "usuario"}</strong>
           </div>
         </div>
         <button
@@ -272,7 +269,7 @@ export function BankPage() {
         </button>
       </header>
 
-      <nav className="bank-tabs" aria-label="Secciones del banco demo">
+      <nav className="bank-tabs" aria-label="Secciones del banco">
         {(
           [
             { id: "resumen", label: "Resumen" },
@@ -303,21 +300,21 @@ export function BankPage() {
 
       {view === "resumen" && (
         <>
-          <section className="bank-balance-card" aria-label="Saldo de la cuenta demo">
-            <p className="bank-balance-card__label">Saldo ficticio</p>
+          <section className="bank-balance-card" aria-label="Saldo de la cuenta">
+            <p className="bank-balance-card__label">Saldo disponible</p>
             <p className="bank-balance-card__amount">{formatMoney(balance)}</p>
             <p className="bank-balance-card__account">
-              Cuenta demo ···· 1234 · Titular: {username || "usuario demo"}
+              Cuenta ···· 1234 · Titular: {username || "usuario"}
             </p>
           </section>
 
           <div className="bank-stats">
             <div className="bank-stat">
-              <span>Ingresos demo</span>
+              <span>Ingresos</span>
               <strong className="is-income">+{formatMoney(incomeTotal)}</strong>
             </div>
             <div className="bank-stat">
-              <span>Gastos demo</span>
+              <span>Gastos</span>
               <strong className="is-expense">−{formatMoney(expenseTotal)}</strong>
             </div>
           </div>
@@ -343,33 +340,33 @@ export function BankPage() {
           <h3 className="bank-section-title">Movimientos recientes</h3>
           {renderMovements(movements.slice(0, 4))}
           <p className="bank-page__note">
-            <FontAwesomeIcon icon={faShieldHalved} /> Página ficticia: ningún
-            dato se guarda ni se envía fuera de esta demo.
+            <FontAwesomeIcon icon={faShieldHalved} /> Por tu seguridad,
+            verifica siempre que estés en mi-banco.local antes de entrar.
           </p>
         </>
       )}
 
       {view === "movimientos" && (
         <>
-          <h3 className="bank-section-title">Todos los movimientos demo</h3>
+          <h3 className="bank-section-title">Todos los movimientos</h3>
           {renderMovements(movements)}
         </>
       )}
 
       {view === "transferir" && (
         <form className="bank-transfer-form" onSubmit={handleTransfer}>
-          <h3 className="bank-section-title">Transferencia ficticia</h3>
+          <h3 className="bank-section-title">Nueva transferencia</h3>
           <p className="bank-page__note">
-            Saldo disponible demo: <strong>{formatMoney(balance)}</strong>. Al
-            confirmar, el saldo y la lista se actualizan solo en esta pestaña.
+            Saldo disponible: <strong>{formatMoney(balance)}</strong>. Al
+            confirmar, el saldo y la lista se actualizan al instante.
           </p>
 
-          <label htmlFor="bank-transfer-to">Destinatario demo</label>
+          <label htmlFor="bank-transfer-to">Destinatario</label>
           <input
             id="bank-transfer-to"
             value={transferTo}
             onChange={(event) => setTransferTo(event.target.value)}
-            placeholder="Nombre o cuenta demo"
+            placeholder="Nombre o cuenta"
             autoComplete="off"
           />
 
@@ -390,7 +387,7 @@ export function BankPage() {
             id="bank-transfer-concept"
             value={transferConcept}
             onChange={(event) => setTransferConcept(event.target.value)}
-            placeholder="Transferencia demo"
+            placeholder="Transferencia"
             autoComplete="off"
           />
 
@@ -401,7 +398,7 @@ export function BankPage() {
           )}
 
           <button type="submit" className="bank-primary-button">
-            Confirmar transferencia demo
+            Confirmar transferencia
           </button>
         </form>
       )}

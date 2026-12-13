@@ -252,7 +252,7 @@ function PhishingPage({ onNavigate }: BrowserPageProps) {
         <input
           id="phish-password"
           type="password"
-          placeholder="Contraseña (demo)"
+          placeholder="Contraseña"
           autoComplete="off"
           required
         />
@@ -260,7 +260,7 @@ function PhishingPage({ onNavigate }: BrowserPageProps) {
           Verificar ahora
         </button>
       </form>
-      <p className="browser-note">Banco Seguro · Centro de alertas (demo)</p>
+      <p className="browser-note">Banco Seguro · Centro de alertas</p>
     </div>
   );
 }
@@ -272,8 +272,8 @@ function MailStubPage() {
       <p className="browser-badge">Ruta interna</p>
       <h2>Correo</h2>
       <p>
-        Esta dirección corresponde a la app de correo de NOVA OS, que se
-        abrirá desde el Dock cuando esté implementada.
+        Esta dirección corresponde a la app de correo de NOVA OS: ábrela
+        desde el icono de correo del Dock.
       </p>
     </div>
   );
@@ -470,7 +470,7 @@ function NotFoundPage({ onNavigate }: BrowserPageProps) {
     <div className="browser-page">
       <h2>Sitio no encontrado</h2>
       <p>
-        Esa dirección no existe en la red simulada. Puedes ir a la página
+        Esa dirección no existe en la red. Puedes ir a la página
         principal o buscarla en la web:
       </p>
       <ul className="browser-sites">

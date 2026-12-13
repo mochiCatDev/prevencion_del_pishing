@@ -30,7 +30,7 @@ const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
     id: "m-phishing",
     folder: "inbox",
     from: "Mi Banco <alertas@mi-banco-seguridad.local>",
-    to: "david@nova.demo",
+    to: "david@nova.local",
     subject: "Acción requerida: verifica tu cuenta",
     body: "Hola,\n\nDetectamos un acceso inusual a tu cuenta. Para evitar el bloqueo inmediato, verifica tu identidad ahora.\n\nSi no lo haces en los próximos minutos, perderás el acceso a Mi Banco.\n\n— Banco Seguro, Centro de Alertas",
     time: "09:42",
@@ -40,17 +40,17 @@ const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
     id: "m-bank-statement",
     folder: "inbox",
     from: "Mi Banco <aviso@mi-banco.local>",
-    to: "david@nova.demo",
-    subject: "Tu resumen mensual demo ya está disponible",
-    body: "Hola,\n\nTu resumen mensual de la cuenta demo ya está disponible.\n\nSaldo ficticio: $12,450.00\n\nConsejo de seguridad: Mi Banco nunca te pedirá tu contraseña por correo.\n\n— Mi Banco (demostración)",
+    to: "david@nova.local",
+    subject: "Tu resumen mensual ya está disponible",
+    body: "Hola,\n\nTu resumen mensual ya está disponible.\n\nSaldo: $12,450.00\n\nConsejo de seguridad: Mi Banco nunca te pedirá tu contraseña por correo.\n\n— Mi Banco",
     time: "Ayer",
     unread: true,
   },
   {
     id: "m-school",
     folder: "inbox",
-    from: "Equipo de exposición <hola@nova.demo>",
-    to: "david@nova.demo",
+    from: "Equipo de exposición <hola@nova.local>",
+    to: "david@nova.local",
     subject: "Nos vemos en la exposición de seguridad",
     body: "Hola,\n\nMañana presentamos Phishing Lab. Recuerda ensayar el flujo completo con el atacante antes de la clase.\n\n— Equipo Nova",
     time: "Lun",
@@ -60,17 +60,17 @@ const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
     id: "m-streaming",
     folder: "inbox",
     from: "Nova Streaming <novedades@nova-streaming.local>",
-    to: "david@nova.demo",
+    to: "david@nova.local",
     subject: "Tu resumen de series de esta semana",
-    body: "Hola,\n\nEstas son las novedades de esta semana según tus gustos.\n\nLa nueva temporada de tu serie favorita ya está disponible en la demo.\n\n— Nova Streaming",
+    body: "Hola,\n\nEstas son las novedades de esta semana según tus gustos.\n\nLa nueva temporada de tu serie favorita ya está disponible.\n\n— Nova Streaming",
     time: "Dom",
     unread: false,
   },
   {
     id: "m-family",
     folder: "inbox",
-    from: "Mamá <mama@nova.demo>",
-    to: "david@nova.demo",
+    from: "Mamá <mama@nova.local>",
+    to: "david@nova.local",
     subject: "Recuerda tu cita del viernes",
     body: "Hola,\n\nRecuerda que el viernes tienes tu cita. Salimos a las cuatro, no llegues tarde.\n\nUn abrazo,\nMamá",
     time: "Sáb",
@@ -80,19 +80,19 @@ const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
     id: "m-store",
     folder: "inbox",
     from: "Tienda Nova <pedidos@tienda-nova.local>",
-    to: "david@nova.demo",
-    subject: "Tu pedido demo fue entregado",
-    body: "Hola,\n\nTu pedido de demostración fue entregado.\n\nProducto: Artículo de ejemplo\nEstado: entregado\n\n— Tienda Nova",
+    to: "david@nova.local",
+    subject: "Tu pedido fue entregado",
+    body: "Hola,\n\nTu pedido fue entregado.\n\nProducto: Artículo comprado\nEstado: entregado\n\n— Tienda Nova",
     time: "Vie",
     unread: false,
   },
   {
     id: "m-sent-example",
     folder: "sent",
-    from: "Tú (demo)",
-    to: "victima@nova.demo",
-    subject: "Ensayo de la simulación",
-    body: "Hola,\n\nEste es un mensaje de ejemplo de la carpeta de enviados.\n\nEl envío real llegará cuando conectemos el backend.",
+    from: "Tú",
+    to: "victima@nova.local",
+    subject: "Notas del ensayo",
+    body: "Hola,\n\nTe dejo aquí las notas del ensayo de hoy.\n\nNos vemos en clase.",
     time: "08:15",
     unread: false,
   },
@@ -168,7 +168,7 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
       id: `sent-${Date.now()}`,
       folder: "sent",
       from: `${username} (tú)`,
-      to: draftTo.trim() || "destinatario@nova.demo",
+      to: draftTo.trim() || "destinatario@nova.local",
       subject: draftSubject.trim() || "(sin asunto)",
       body: draftBody,
       time: "Ahora",
@@ -267,7 +267,7 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
               id="mail-to"
               value={draftTo}
               onChange={(event) => setDraftTo(event.target.value)}
-              placeholder="destinatario@nova.demo"
+              placeholder="destinatario@nova.local"
               autoComplete="off"
             />
             <label htmlFor="mail-subject">Asunto</label>
@@ -283,13 +283,9 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
               id="mail-body"
               value={draftBody}
               onChange={(event) => setDraftBody(event.target.value)}
-              placeholder="Escribe el contenido (simulación)…"
+              placeholder="Escribe el contenido…"
               rows={10}
             />
-            <p className="mail-compose__note">
-              Demo visual: al enviar solo se guarda una copia local en
-              Enviados. El envío real llegará con el backend.
-            </p>
             <div className="mail-compose__actions">
               <button
                 type="button"
@@ -299,7 +295,7 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
                 Cancelar
               </button>
               <button type="submit" className="mail-button">
-                <FontAwesomeIcon icon={faPaperPlane} /> Enviar (demo)
+                <FontAwesomeIcon icon={faPaperPlane} /> Enviar
               </button>
             </div>
           </form>
@@ -323,7 +319,7 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
               ))}
             </div>
             <div className="mail-reading__actions">
-              <button type="button" className="mail-button mail-button--ghost" disabled title="Disponible en la fase de simulación">
+              <button type="button" className="mail-button mail-button--ghost" disabled>
                 <FontAwesomeIcon icon={faReply} /> Responder
               </button>
             </div>

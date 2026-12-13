@@ -11,12 +11,12 @@ const HELP_LINES = [
   "Comandos disponibles:",
   "  help        Muestra esta ayuda",
   "  whoami      Usuario de la sesión",
-  "  pwd         Carpeta actual (simulada)",
+  "  pwd         Carpeta actual",
   "  ls          Lista archivos virtuales",
   "  date        Fecha y hora actuales",
   "  echo texto  Repite el texto",
-  "  simulacion  Estado de la demostración",
-  "  neofetch    Información del sistema ficticio",
+  "  estado      Estado de la sesión",
+  "  neofetch    Información del sistema",
   "  clear       Limpia la pantalla",
   "  exit        Cierra la terminal",
 ];
@@ -37,7 +37,7 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
     {
       id: 1,
       kind: "output",
-      text: "NOVA OS Terminal — modo simulación (sin acceso al sistema real).",
+      text: "NOVA OS Terminal",
     },
     { id: 2, kind: "output", text: "Escribe «help» para ver los comandos." },
   ]);
@@ -101,8 +101,7 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
         break;
       case "ls":
         appendLines([
-          { kind: "output", text: "Documentos  Descargas  Escritorio  demo_phi" },
-          { kind: "output", text: "(contenido ficticio de la simulación)" },
+          { kind: "output", text: "Documentos  Descargas  Escritorio  proyectos" },
         ]);
         break;
       case "date":
@@ -119,17 +118,17 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
       case "simulacion":
       case "estado":
         appendLines([
-          { kind: "output", text: "Phishing Lab — simulación educativa" },
+          { kind: "output", text: "Phishing Lab" },
           { kind: "output", text: `Usuario: ${username}` },
           { kind: "output", text: "Rol: atacante" },
-          { kind: "output", text: "Terminal: ficticia, sin comandos reales" },
+          { kind: "output", text: "Equipo: NOVA OS" },
         ]);
         break;
       case "neofetch":
         appendLines([
-          { kind: "output", text: "NOVA OS (simulado)" },
-          { kind: "output", text: "Kernel: nova-kernel-demo" },
-          { kind: "output", text: "Shell: nova-sh (ficticia)" },
+          { kind: "output", text: "NOVA OS" },
+          { kind: "output", text: "Kernel: nova-kernel" },
+          { kind: "output", text: "Shell: nova-sh" },
           { kind: "output", text: "Escritorio: NOVA OS" },
         ]);
         break;
