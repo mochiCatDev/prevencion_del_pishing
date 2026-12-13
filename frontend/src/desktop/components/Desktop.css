@@ -62,15 +62,6 @@
   flex: 1;
   position: relative;
   overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.workspace__placeholder {
-  margin: 0;
-  color: rgba(230, 237, 243, 0.28);
-  font-size: 15px;
-  letter-spacing: 0.04em;
 }
 
 /* ---------- Dock (§7.6, solo visual en esta fase) ---------- */

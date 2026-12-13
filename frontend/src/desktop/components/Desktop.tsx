@@ -1,5 +1,4 @@
 import {
-  faBuildingColumns,
   faEnvelope,
   faGear,
   faGlobe,
@@ -22,7 +21,7 @@ const DOCK_ITEMS: DockItem[] = [
   { id: "terminal", label: "Terminal", icon: faTerminal },
   { id: "browser", label: "Navegador", icon: faGlobe },
   { id: "mail", label: "Correo", icon: faEnvelope },
-  { id: "banking", label: "Banco", icon: faBuildingColumns },
+  // Sin icono de banco: al banco se entra desde el navegador (mi-banco.local).
   { id: "settings", label: "Ajustes", icon: faGear },
   { id: "control", label: "Control", icon: faSliders },
 ];
