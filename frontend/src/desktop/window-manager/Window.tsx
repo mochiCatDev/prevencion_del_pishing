@@ -49,9 +49,6 @@ interface WindowProps {
 
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 220;
-const TITLEBAR_HEIGHT = 42;
-// Deja siempre visibles 80px de la barra de título al arrastrar.
-const MIN_VISIBLE_TITLEBAR = 80;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -104,16 +101,17 @@ export function Window({
 
     const deltaX = event.clientX - drag.startClientX;
     const deltaY = event.clientY - drag.startClientY;
+    // La ventana completa se queda dentro de los bordes de la pantalla.
     onMove(id, {
       x: clamp(
         drag.startPosition.x + deltaX,
         0,
-        Math.max(0, drag.workspaceWidth - MIN_VISIBLE_TITLEBAR),
+        Math.max(0, drag.workspaceWidth - size.width),
       ),
       y: clamp(
         drag.startPosition.y + deltaY,
         0,
-        Math.max(0, drag.workspaceHeight - TITLEBAR_HEIGHT),
+        Math.max(0, drag.workspaceHeight - size.height),
       ),
     });
   };
