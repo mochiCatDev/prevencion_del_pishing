@@ -1,7 +1,6 @@
 import {
   faArrowLeft,
   faArrowRight,
-  faArrowUpRightFromSquare,
   faBug,
   faBuildingColumns,
   faEnvelope,
@@ -440,63 +439,20 @@ function SearchResultsPage({
   );
 }
 
-type ExternalViewMode = "direct" | "compatible";
-
 /**
- * Visor de webs reales con tres modos:
- * - Directa: iframe contra el sitio (solo funciona si el sitio lo permite).
- * - Compatible: el backend descarga el HTML y lo sirve sin las cabeceras
- *   que bloquean el iframe (mejor esfuerzo en sitios con mucho JS).
- * - Pestaña real: abre el sitio en el navegador del usuario.
+ * Visor de webs reales: siempre en vista Compatible.
+ * El backend descarga el HTML y lo sirve sin las cabeceras que bloquean
+ * el iframe. Es un mejor esfuerzo: los sitios con login o apps JS pesadas
+ * (lichess, YouTube) no pueden funcionar como en un navegador real, porque
+ * necesitan su propio origen, sus cookies y sus WebSockets.
  */
 function ExternalPage({ url }: { url: string }) {
-  const [mode, setMode] = useState<ExternalViewMode>("direct");
   const hostname = getHostname(url);
-  const frameSrc =
-    mode === "direct"
-      ? url
-      : `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
+  const frameSrc = `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
 
   return (
     <div className="external-view">
-      <div className="external-view__bar">
-        <FontAwesomeIcon icon={faGlobe} />
-        <span className="external-view__host">{hostname}</span>
-        <span className="external-view__url">{url}</span>
-        <div className="external-view__modes" role="group" aria-label="Modo de vista">
-          <button
-            type="button"
-            className={mode === "direct" ? "is-active" : ""}
-            aria-pressed={mode === "direct"}
-            onClick={() => setMode("direct")}
-          >
-            Directa
-          </button>
-          <button
-            type="button"
-            className={mode === "compatible" ? "is-active" : ""}
-            aria-pressed={mode === "compatible"}
-            onClick={() => setMode("compatible")}
-          >
-            Compatible
-          </button>
-        </div>
-        <a
-          className="external-view__open"
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Abrir en pestaña real <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
-        </a>
-      </div>
-      <p className="external-view__note">
-        {mode === "direct"
-          ? "Vista directa: si se queda en blanco, el sitio bloquea el iframe; prueba la vista Compatible."
-          : "Vista compatible vía proxy: el contenido puede verse distinto y fallar en sitios con mucho JavaScript o con inicio de sesión."}
-      </p>
       <iframe
-        key={mode}
         className="external-view__frame"
         src={frameSrc}
         title={`Sitio web ${hostname}`}
