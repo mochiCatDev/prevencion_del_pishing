@@ -5,7 +5,7 @@ import {
   faSliders,
   faTerminal,
 } from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   SettingsPanel,
   type WallpaperOption,
@@ -39,16 +39,46 @@ const WALLPAPERS: WallpaperOption[] = [
   },
 ];
 
+/** Clave en localStorage donde se guarda la preferencia de fondo del usuario. */
+const WALLPAPER_STORAGE_KEY = "nova-os:wallpaper-id";
+
+/**
+ * Lee el fondo guardado en localStorage, si existe y sigue siendo válido.
+ * Si no hay nada guardado (o el id ya no está en la lista), fondo por defecto.
+ */
+function getInitialWallpaperId(): string {
+  try {
+    const savedId = window.localStorage.getItem(WALLPAPER_STORAGE_KEY);
+    const isValid =
+      savedId !== null &&
+      WALLPAPERS.some((wallpaper) => wallpaper.id === savedId);
+    return isValid ? savedId : WALLPAPERS[0].id;
+  } catch {
+    // localStorage puede no estar disponible (p. ej. modo privado).
+    return WALLPAPERS[0].id;
+  }
+}
+
 /**
  * Escritorio NOVA OS reutilizable para atacante y víctima (idea.md §10).
  * La configuración por rol llegará en feature/desktop-roles.
  * Aquí vive el estado del fondo elegido: Desktop es la única fuente.
+ * La elección se persiste en localStorage como preferencia del usuario.
  */
 export function Desktop() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState(
-    WALLPAPERS[0].id,
+    getInitialWallpaperId,
   );
+
+  // Guarda la preferencia cada vez que cambia el fondo seleccionado.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WALLPAPER_STORAGE_KEY, selectedWallpaperId);
+    } catch {
+      // Sin almacenamiento disponible la app sigue funcionando igual.
+    }
+  }, [selectedWallpaperId]);
 
   const selectedWallpaper =
     WALLPAPERS.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
