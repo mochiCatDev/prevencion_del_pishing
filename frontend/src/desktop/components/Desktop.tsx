@@ -8,6 +8,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { BrowserApp } from "../../applications/browser/BrowserApp";
+import { TerminalApp } from "../../applications/terminal/TerminalApp";
 import {
   SettingsPanel,
   type WallpaperOption,
@@ -107,7 +108,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
     WALLPAPERS[0];
 
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
-  // Por ahora solo «Ajustes» y «Bicho Browser» tienen ventana.
+  // Por ahora tienen ventana: Ajustes, Bicho Browser y Terminal (atacante).
   const handleDockItemClick = (id: string) => {
     if (id === "settings") {
       openWindow({ appId: "settings", title: "Ajustes", width: 760, height: 480 });
@@ -118,10 +119,16 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
         width: 1120,
         height: 700,
       });
+    } else if (id === "terminal" && desktopRole === "attacker") {
+      openWindow({ appId: "terminal", title: "Terminal", width: 720, height: 460 });
     }
   };
 
-  const dockItemsWithActiveState = DOCK_ITEMS.map((item) => ({
+  // La terminal es exclusiva del atacante: a la víctima ni le aparece.
+  const visibleDockItems = DOCK_ITEMS.filter(
+    (item) => item.id !== "terminal" || desktopRole === "attacker",
+  );
+  const dockItemsWithActiveState = visibleDockItems.map((item) => ({
     ...item,
     isActive: getWindowByAppId(item.id) !== undefined,
   }));
@@ -155,10 +162,17 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
               />
             ),
             browser: <BrowserApp onCloseWindow={() => closeWindow("browser")} />,
+            terminal: (
+              <TerminalApp
+                username={username}
+                onCloseWindow={() => closeWindow("terminal")}
+              />
+            ),
           }}
           iconByAppId={{
             settings: <FontAwesomeIcon icon={faGear} />,
             browser: <FontAwesomeIcon icon={faBug} />,
+            terminal: <FontAwesomeIcon icon={faTerminal} />,
           }}
           hideTitlebarForAppIds={["browser"]}
           onClose={closeWindow}
