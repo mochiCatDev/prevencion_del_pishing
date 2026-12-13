@@ -72,6 +72,7 @@
 }
 
 .dock__item {
+  position: relative;
   cursor: pointer;
   width: 52px;
   height: 52px;
@@ -86,4 +87,16 @@
 .dock__item:hover {
   transform: translateY(-2px);
   background: rgba(255, 255, 255, 0.1);
+}
+
+.dock__item.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4da3ff;
 }

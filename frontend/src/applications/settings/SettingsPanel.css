@@ -1,25 +1,16 @@
-/* Ajustes como modal: fondo oscurecido + caja centrada con aside interior. */
+/* Contenido de la ventana de Ajustes: ocupa todo el marco de la ventana. */
 
-.settings-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(4, 8, 14, 0.55);
+.settings-content {
+  display: flex;
+  height: 100%;
 }
 
-.settings-modal {
+.settings-layout {
   display: flex;
-  width: min(720px, 100%);
-  max-height: calc(100dvh - 64px);
-  overflow: hidden;
-  border-radius: 18px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   background: rgba(13, 20, 32, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(10px);
 }
 
 /* ---------- Aside de secciones ---------- */
@@ -136,22 +127,6 @@
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-}
-
-.settings-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e6edf3;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.settings-close:hover {
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .settings-panel__grid {

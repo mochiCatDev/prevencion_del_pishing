@@ -2,21 +2,14 @@
    pestaña arriba, toolbar con barra unificada y página principal
    tipo "nueva pestaña". Todavía sin WindowManager: ventana centrada. */
 
+/* El marco (posición, tamaño, sombra) lo aporta la ventana del
+   WindowManager; aquí solo ocupa todo su contenido. */
 .browser-window {
-  position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 35;
   display: flex;
   flex-direction: column;
-  width: min(1120px, calc(100% - 48px));
-  height: min(760px, calc(100dvh - 170px));
+  height: 100%;
   overflow: hidden;
-  border-radius: 14px;
   background: #23222b;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   color: #e6edf3;
 }
 
@@ -51,27 +44,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.browser-tab__close {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #9fb0c3;
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.browser-tab__close:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #e6edf3;
-}
-
-/* ---------- Toolbar ---------- */
 
 .browser-toolbar {
   display: flex;

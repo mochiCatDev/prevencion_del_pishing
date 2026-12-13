@@ -5,6 +5,7 @@ import {
   faSliders,
   faTerminal,
 } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { BrowserApp } from "../../applications/browser/BrowserApp";
 import {
@@ -12,6 +13,8 @@ import {
   type WallpaperOption,
 } from "../../applications/settings/SettingsPanel";
 import type { AccountRole, DesktopRole } from "../../services/auth";
+import { useWindowManager } from "../window-manager/useWindowManager";
+import { WindowManager } from "../window-manager/WindowManager";
 import { Dock, type DockItem } from "./Dock";
 import { Topbar } from "./Topbar";
 import { Workspace } from "./Workspace";
@@ -75,8 +78,17 @@ interface DesktopProps {
 }
 
 export function Desktop({ username, accountRole, desktopRole, onLogout }: DesktopProps) {
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isBrowserOpen, setIsBrowserOpen] = useState(false);
+  const {
+    windows,
+    openWindow,
+    closeWindow,
+    focusWindow,
+    minimizeWindow,
+    toggleMaximizeWindow,
+    moveWindow,
+    resizeWindow,
+    getWindowByAppId,
+  } = useWindowManager();
   const [selectedWallpaperId, setSelectedWallpaperId] = useState(
     getInitialWallpaperId,
   );
@@ -94,14 +106,25 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
     WALLPAPERS.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
     WALLPAPERS[0];
 
-  // Por ahora reaccionan «Ajustes» y «Navegador»; el resto abrirá ventanas en su fase.
+  // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
+  // Por ahora solo «Ajustes» y «Bicho Browser» tienen ventana.
   const handleDockItemClick = (id: string) => {
     if (id === "settings") {
-      setIsSettingsOpen(true);
+      openWindow({ appId: "settings", title: "Ajustes", width: 760, height: 480 });
     } else if (id === "browser") {
-      setIsBrowserOpen(true);
+      openWindow({
+        appId: "browser",
+        title: "Bicho Browser",
+        width: 1120,
+        height: 700,
+      });
     }
   };
+
+  const dockItemsWithActiveState = DOCK_ITEMS.map((item) => ({
+    ...item,
+    isActive: getWindowByAppId(item.id) !== undefined,
+  }));
 
   return (
     <div
@@ -114,22 +137,37 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
       }}
     >
       <Topbar />
-      <Workspace />
-      <Dock items={DOCK_ITEMS} onItemClick={handleDockItemClick} />
-      {isSettingsOpen && (
-        <SettingsPanel
-          wallpapers={WALLPAPERS}
-          selectedId={selectedWallpaperId}
-          onSelect={setSelectedWallpaperId}
-          onClose={() => setIsSettingsOpen(false)}
-          userName={username}
-          userMeta={`${accountRole === "admin" ? "Administrador" : "Usuario"} · ${
-            desktopRole === "attacker" ? "Atacante" : "Víctima"
-          }`}
-          onLogout={onLogout}
+      <Workspace>
+        <WindowManager
+          windows={windows}
+          contentByAppId={{
+            settings: (
+              <SettingsPanel
+                wallpapers={WALLPAPERS}
+                selectedId={selectedWallpaperId}
+                onSelect={setSelectedWallpaperId}
+                userName={username}
+                userMeta={`${accountRole === "admin" ? "Administrador" : "Usuario"} · ${
+                  desktopRole === "attacker" ? "Atacante" : "Víctima"
+                }`}
+                onLogout={onLogout}
+              />
+            ),
+            browser: <BrowserApp />,
+          }}
+          iconByAppId={{
+            settings: <FontAwesomeIcon icon={faGear} />,
+            browser: <FontAwesomeIcon icon={faBug} />,
+          }}
+          onClose={closeWindow}
+          onMinimize={minimizeWindow}
+          onToggleMaximize={toggleMaximizeWindow}
+          onFocus={focusWindow}
+          onMove={moveWindow}
+          onResize={resizeWindow}
         />
-      )}
-      {isBrowserOpen && <BrowserApp onClose={() => setIsBrowserOpen(false)} />}
+      </Workspace>
+      <Dock items={dockItemsWithActiveState} onItemClick={handleDockItemClick} />
     </div>
   );
 }

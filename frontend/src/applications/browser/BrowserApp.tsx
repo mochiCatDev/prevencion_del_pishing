@@ -9,7 +9,6 @@ import {
   faMagnifyingGlass,
   faRotateRight,
   faTriangleExclamation,
-  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState, type FormEvent } from "react";
@@ -551,16 +550,12 @@ function NotFoundPage({ onNavigate }: BrowserPageProps) {
   );
 }
 
-interface BrowserAppProps {
-  onClose: () => void;
-}
-
 /**
- * Navegador ficticio de NOVA OS (idea.md §11.2), con carcasa tipo Firefox:
- * pestaña, barra unificada de dirección/búsqueda y página principal.
- * Todavía sin WindowManager: ventana centrada fija sobre el escritorio.
+ * Bicho Browser, el navegador ficticio de NOVA OS (idea.md §11.2), con
+ * carcasa tipo Firefox: pestaña, barra unificada de dirección/búsqueda
+ * y página principal. Vive dentro de una ventana del WindowManager.
  */
-export function BrowserApp({ onClose }: BrowserAppProps) {
+export function BrowserApp() {
   // Cada entrada del historial es una URL interna, una búsqueda
   // (buscar.local?q=...) o una URL externa completa (https://...).
   const [history, setHistory] = useState<string[]>([HOME_URL]);
@@ -632,14 +627,6 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
             className="browser-tab__icon"
           />
           <span className="browser-tab__title">{getTabTitle(currentEntry)}</span>
-          <button
-            type="button"
-            className="browser-tab__close"
-            onClick={onClose}
-            aria-label="Cerrar pestaña"
-          >
-            <FontAwesomeIcon icon={faXmark} />
-          </button>
         </div>
       </div>
 

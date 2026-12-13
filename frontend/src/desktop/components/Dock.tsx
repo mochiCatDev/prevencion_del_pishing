@@ -6,6 +6,7 @@ export interface DockItem {
   id: string;
   label: string;
   icon: IconDefinition;
+  isActive?: boolean;
 }
 
 interface DockProps {
@@ -16,8 +17,7 @@ interface DockProps {
 
 /**
  * Dock inferior (idea.md §7.6).
- * Por ahora solo reacciona «Ajustes» (abre su modal desde Desktop);
- * el resto de iconos no abre nada todavía.
+ * Avisar al escritorio qué icono se pulsó: Desktop abre o enfoca su ventana.
  */
 export function Dock({ items, onItemClick }: DockProps) {
   return (
@@ -26,7 +26,7 @@ export function Dock({ items, onItemClick }: DockProps) {
         <button
           key={item.id}
           type="button"
-          className="dock__item"
+          className={`dock__item${item.isActive ? " is-active" : ""}`}
           title={item.label}
           aria-label={item.label}
           onClick={() => onItemClick?.(item.id)}
