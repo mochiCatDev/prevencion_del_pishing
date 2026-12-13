@@ -84,7 +84,7 @@ export function Window({
     if (isMaximized) return;
     if ((event.target as HTMLElement).closest("button")) return;
 
-    const workspace = event.currentTarget.closest(".workspace");
+    const workspace = event.currentTarget.closest(".window-layer");
     const rect = workspace?.getBoundingClientRect();
     if (!rect) return;
 
@@ -129,7 +129,7 @@ export function Window({
     if (isMaximized) return;
     event.stopPropagation();
 
-    const workspace = event.currentTarget.closest(".workspace");
+    const workspace = event.currentTarget.closest(".window-layer");
     const rect = workspace?.getBoundingClientRect();
     if (!rect) return;
 

@@ -1,7 +1,18 @@
 /* Marco de ventana del escritorio (idea.md §8). El contenido va dentro
    de .window__content y no depende de estos estilos. */
 
+/* Capa de ventanas: cubre todo el escritorio por encima de Topbar y Dock,
+   para que ninguna ventana se recorte al arrastrarla sobre los paneles.
+   El contenedor no intercepta clics; cada ventana sí. */
+.window-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
 .window {
+  pointer-events: auto;
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -17,8 +28,12 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
+/* Maximizada ocupa el área de trabajo: entre la Topbar (44px) y el Dock (88px). */
 .window.is-maximized {
-  inset: 0;
+  top: 44px;
+  bottom: 88px;
+  left: 0;
+  right: 0;
   width: auto;
   height: auto;
   border-radius: 0;

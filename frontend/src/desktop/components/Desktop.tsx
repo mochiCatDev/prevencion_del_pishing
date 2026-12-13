@@ -137,8 +137,9 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
       }}
     >
       <Topbar />
-      <Workspace>
-        <WindowManager
+      <Workspace />
+      {/* Capa sobre todo el escritorio: las ventanas no se recortan en los paneles. */}
+      <WindowManager
           windows={windows}
           contentByAppId={{
             settings: (
@@ -166,8 +167,7 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
           onFocus={focusWindow}
           onMove={moveWindow}
           onResize={resizeWindow}
-        />
-      </Workspace>
+      />
       <Dock items={dockItemsWithActiveState} onItemClick={handleDockItemClick} />
     </div>
   );

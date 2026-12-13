@@ -40,7 +40,7 @@ export function WindowManager({
   );
 
   return (
-    <>
+    <div className="window-layer">
       {windows.map((windowState) => (
         <Window
           key={windowState.id}
@@ -58,6 +58,6 @@ export function WindowManager({
           {contentByAppId[windowState.appId]}
         </Window>
       ))}
-    </>
+    </div>
   );
 }
