@@ -1,18 +1,19 @@
 import {
   faArrowLeft,
   faArrowRight,
+  faArrowUpRightFromSquare,
   faBuildingColumns,
   faEnvelope,
   faGlobe,
   faHouse,
   faMagnifyingGlass,
   faRotateRight,
-  faShieldHalved,
   faTriangleExclamation,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { searchWeb, type WebResult } from "../../services/webSearch";
 import "./BrowserApp.css";
 
 // Direcciones internas de la red ficticia (idea.md §11.2): no son dominios reales.
@@ -20,33 +21,111 @@ const HOME_URL = "inicio.local";
 const BANK_URL = "mi-banco.local";
 const PHISHING_URL = "mi-banco-seguridad.local";
 const MAIL_URL = "mail.local";
+const SEARCH_HOST = "buscar.local";
 
-/** Normaliza lo tecleado: minúsculas, sin protocolo ni ruta, solo el host. */
-function normalizeUrl(raw: string): string {
-  return raw
-    .trim()
+const INTERNAL_HOSTS: readonly string[] = [
+  HOME_URL,
+  BANK_URL,
+  PHISHING_URL,
+  MAIL_URL,
+];
+
+/** Entrada del historial para una búsqueda: buscar.local?q=... */
+function createSearchEntry(query: string): string {
+  return `${SEARCH_HOST}?q=${encodeURIComponent(query)}`;
+}
+
+/** Devuelve el texto buscado si la entrada es de resultados, o null. */
+function getSearchQuery(entry: string): string | null {
+  if (!entry.startsWith(`${SEARCH_HOST}?`)) return null;
+  return new URLSearchParams(entry.slice(SEARCH_HOST.length + 1)).get("q");
+}
+
+function isExternalEntry(entry: string): boolean {
+  return /^https?:\/\//i.test(entry);
+}
+
+/** Texto que muestra la barra de direcciones para cada entrada. */
+function getEntryDisplay(entry: string): string {
+  return getSearchQuery(entry) ?? entry;
+}
+
+/** Título de la pestaña según la página actual. */
+function getTabTitle(entry: string): string {
+  if (getSearchQuery(entry) !== null) return "Resultados de búsqueda";
+  if (isExternalEntry(entry)) {
+    try {
+      return new URL(entry).hostname;
+    } catch {
+      return "Web";
+    }
+  }
+  switch (entry) {
+    case BANK_URL:
+      return "Mi Banco";
+    case PHISHING_URL:
+      return "Verificación de seguridad";
+    case MAIL_URL:
+      return "Correo";
+    default:
+      return "Página principal";
+  }
+}
+
+/**
+ * Convierte lo que escribe el usuario en una entrada de historial:
+ * - host interno conocido -> esa página interna
+ * - dirección con punto (ejemplo.com, https://...) -> web real (externa)
+ * - cualquier otro texto -> búsqueda real
+ */
+function parseDestinationEntry(raw: string): string | null {
+  const input = raw.trim();
+  if (!input) return null;
+
+  const searchMatch = input.match(/^buscar\.local\?q=(.*)$/i);
+  if (searchMatch) {
+    const query = new URLSearchParams(searchMatch[1]).get("q");
+    return query ? createSearchEntry(query) : null;
+  }
+
+  const host = input
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .split(/[/?#]/)[0];
+  if (INTERNAL_HOSTS.includes(host)) return host;
+
+  if (/\s/.test(input)) return createSearchEntry(input);
+  if (/^https?:\/\//i.test(input)) return input;
+  if (/^[^\s]+\.[^\s]+$/.test(input)) return `https://${input}`;
+  return createSearchEntry(input);
+}
+
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
 }
 
 interface BrowserPageProps {
   onNavigate: (url: string) => void;
 }
 
-/** Página principal del navegador: buscador, acceso directo al banco y tiles. */
+/** Página principal tipo "nueva pestaña": buscador y accesos directos en cuadritos. */
 function HomePage({ onNavigate }: BrowserPageProps) {
   const [query, setQuery] = useState("");
+
+  const shortcuts = [
+    { label: "Mi Banco", url: BANK_URL, icon: faBuildingColumns },
+    { label: "Correo", url: MAIL_URL, icon: faEnvelope },
+  ];
 
   return (
     <div className="browser-home">
       <div className="browser-home__hero">
-        <p className="browser-badge">Página principal</p>
-        <h2>Bienvenido a NOVA OS Browser</h2>
-        <p>
-          Tu espacio en la red simulada. Entra al banco con el acceso directo
-          o escribe una dirección en la barra superior.
-        </p>
+        <p className="browser-badge">NOVA OS</p>
+        <h2>Nova Browser</h2>
         <form
           className="home-search"
           onSubmit={(event) => {
@@ -58,67 +137,36 @@ function HomePage({ onNavigate }: BrowserPageProps) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Escribe una dirección, por ejemplo mi-banco.local"
-            aria-label="Buscar o escribir una dirección"
+            placeholder="Buscar en la web o escribir una dirección"
+            aria-label="Buscar en la web o escribir una dirección"
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit" aria-label="Ir">
-            <FontAwesomeIcon icon={faArrowRight} />
-          </button>
         </form>
       </div>
 
-      <button
-        type="button"
-        className="home-bank-card"
-        onClick={() => onNavigate(BANK_URL)}
-      >
-        <span className="home-bank-card__icon" aria-hidden="true">
-          <FontAwesomeIcon icon={faBuildingColumns} />
-        </span>
-        <span className="home-bank-card__texts">
-          <strong>Mi Banco</strong>
-          <span>{BANK_URL} · Tu cuenta de demostración</span>
-        </span>
-        <span className="home-bank-card__pill">Acceso directo</span>
-        <FontAwesomeIcon icon={faArrowRight} className="home-bank-card__arrow" />
-      </button>
-
-      <div className="home-tiles">
-        <button
-          type="button"
-          className="home-tile"
-          onClick={() => onNavigate(PHISHING_URL)}
-        >
-          <span className="home-tile__icon" aria-hidden="true">
-            <FontAwesomeIcon icon={faShieldHalved} />
-          </span>
-          <span>
-            <strong>Alertas de seguridad</strong>
-            <span>{PHISHING_URL}</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="home-tile"
-          onClick={() => onNavigate(MAIL_URL)}
-        >
-          <span className="home-tile__icon" aria-hidden="true">
-            <FontAwesomeIcon icon={faEnvelope} />
-          </span>
-          <span>
-            <strong>Correo</strong>
-            <span>{MAIL_URL}</span>
-          </span>
-        </button>
+      <p className="home-shortcuts__title">Accesos directos</p>
+      <div className="home-shortcuts">
+        {shortcuts.map((shortcut) => (
+          <button
+            key={shortcut.url}
+            type="button"
+            className="home-shortcut"
+            onClick={() => onNavigate(shortcut.url)}
+          >
+            <span className="home-shortcut__icon" aria-hidden="true">
+              <FontAwesomeIcon icon={shortcut.icon} />
+            </span>
+            <span>{shortcut.label}</span>
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
 /** Banco ficticio legítimo: acceso demo y vista de cuenta con datos inventados. */
-function BankHomePage({ onNavigate }: BrowserPageProps) {
+function BankHomePage() {
   const [entered, setEntered] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -186,14 +234,7 @@ function BankHomePage({ onNavigate }: BrowserPageProps) {
         </button>
       </form>
       <p className="browser-note">
-        Página ficticia: ningún dato se guarda ni se envía.{" "}
-        <button
-          type="button"
-          className="browser-link"
-          onClick={() => onNavigate(PHISHING_URL)}
-        >
-          Ver la página de alertas de seguridad
-        </button>
+        Página ficticia: ningún dato se guarda ni se envía.
       </p>
     </div>
   );
@@ -201,6 +242,8 @@ function BankHomePage({ onNavigate }: BrowserPageProps) {
 
 /**
  * Página que imita al banco (el phishing de la demo).
+ * Sin accesos directos a ella: solo se llega por URL exacta (o, en la
+ * simulación completa, desde el enlace del correo).
  * El formulario es decorativo: no almacena ni envía nada; al "enviarlo"
  * muestra las señales que delataban el engaño (idea.md §3, etapas 5-8).
  */
@@ -296,17 +339,150 @@ function MailStubPage() {
   );
 }
 
-/** 404 de la red ficticia, con accesos a los sitios disponibles. */
-function NotFoundPage({ url, onNavigate }: { url: string } & BrowserPageProps) {
+/** Página de resultados de la búsqueda web real (vía backend). */
+function SearchResultsPage({
+  query,
+  onNavigate,
+  onReload,
+}: {
+  query: string;
+  onReload: () => void;
+} & BrowserPageProps) {
+  const [results, setResults] = useState<WebResult[] | null>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    searchWeb(query)
+      .then((data) => {
+        if (cancelled) return;
+        setResults(data.results);
+        setSource(data.source);
+      })
+      .catch((searchError: unknown) => {
+        if (cancelled) return;
+        setError(
+          searchError instanceof Error
+            ? searchError.message
+            : "No se pudo realizar la búsqueda",
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  if (error !== null) {
+    return (
+      <div className="browser-page">
+        <h2>Resultados de búsqueda</h2>
+        <p className="search-error">{error}</p>
+        <p className="browser-note">
+          Comprueba que el backend está en marcha (puerto 3000) e inténtalo de
+          nuevo.
+        </p>
+        <button type="button" className="browser-button" onClick={onReload}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (results === null) {
+    return (
+      <div className="browser-page">
+        <h2>Resultados de búsqueda</h2>
+        <p className="browser-note">Buscando «{query}» en la web…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="browser-page browser-page--wide">
+      <h2>Resultados para «{query}»</h2>
+      <p className="browser-note search-source">
+        Búsqueda real{source ? ` · fuente: ${source}` : ""}
+      </p>
+
+      {results.length === 0 ? (
+        <p>Sin resultados. Prueba con otros términos o escribe una dirección.</p>
+      ) : (
+        <ul className="search-results">
+          {results.map((result, index) => (
+            <li key={`${result.url}-${index}`}>
+              <button
+                type="button"
+                className="search-result"
+                onClick={() => onNavigate(result.url)}
+              >
+                <span className="search-result__host">
+                  {getHostname(result.url)}
+                </span>
+                <span className="search-result__title">{result.title}</span>
+                {result.snippet && (
+                  <span className="search-result__snippet">{result.snippet}</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Visor de webs reales: intenta incrustar el sitio en un iframe.
+ * Muchos sitios lo bloquean; en ese caso la franja superior permite
+ * abrirlo en una pestaña real del navegador del usuario.
+ */
+function ExternalPage({ url }: { url: string }) {
+  const hostname = getHostname(url);
+
+  return (
+    <div className="external-view">
+      <div className="external-view__bar">
+        <FontAwesomeIcon icon={faGlobe} />
+        <span className="external-view__host">{hostname}</span>
+        <span className="external-view__url">{url}</span>
+        <a
+          className="external-view__open"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir en pestaña real <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
+        </a>
+      </div>
+      <p className="external-view__note">
+        Vista previa de la web real. Si se queda en blanco, el sitio no
+        permite incrustarse: ábrelo con el botón superior.
+      </p>
+      <iframe
+        className="external-view__frame"
+        src={url}
+        title={`Sitio web ${hostname}`}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
+}
+
+/** 404 de la red simulada, sin accesos a la página falsa. */
+function NotFoundPage({ onNavigate }: BrowserPageProps) {
   return (
     <div className="browser-page">
       <h2>Sitio no encontrado</h2>
       <p>
-        <code>{url}</code> no existe en la red simulada. Direcciones
-        disponibles:
+        Esa dirección no existe en la red simulada. Puedes ir a la página
+        principal o buscarla en la web:
       </p>
       <ul className="browser-sites">
-        {[HOME_URL, BANK_URL, PHISHING_URL, MAIL_URL].map((site) => (
+        {[HOME_URL, BANK_URL, MAIL_URL].map((site) => (
           <li key={site}>
             <button type="button" className="browser-link" onClick={() => onNavigate(site)}>
               {site}
@@ -323,37 +499,41 @@ interface BrowserAppProps {
 }
 
 /**
- * Navegador ficticio de NOVA OS (idea.md §11.2).
+ * Navegador ficticio de NOVA OS (idea.md §11.2), con carcasa tipo Firefox:
+ * pestaña, barra unificada de dirección/búsqueda y página principal.
  * Todavía sin WindowManager: ventana centrada fija sobre el escritorio.
  */
 export function BrowserApp({ onClose }: BrowserAppProps) {
+  // Cada entrada del historial es una URL interna, una búsqueda
+  // (buscar.local?q=...) o una URL externa completa (https://...).
   const [history, setHistory] = useState<string[]>([HOME_URL]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [addressDraft, setAddressDraft] = useState(HOME_URL);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const currentUrl = history[historyIndex];
+  const currentEntry = history[historyIndex];
+  const searchQuery = getSearchQuery(currentEntry);
 
-  const navigate = (rawUrl: string) => {
-    const url = normalizeUrl(rawUrl);
-    if (!url) return;
-    const nextHistory = [...history.slice(0, historyIndex + 1), url];
+  const navigate = (rawInput: string) => {
+    const entry = parseDestinationEntry(rawInput);
+    if (!entry) return;
+    const nextHistory = [...history.slice(0, historyIndex + 1), entry];
     setHistory(nextHistory);
     setHistoryIndex(nextHistory.length - 1);
-    setAddressDraft(url);
+    setAddressDraft(getEntryDisplay(entry));
   };
 
   const goBack = () => {
     if (historyIndex > 0) {
       setHistoryIndex(historyIndex - 1);
-      setAddressDraft(history[historyIndex - 1]);
+      setAddressDraft(getEntryDisplay(history[historyIndex - 1]));
     }
   };
 
   const goForward = () => {
     if (historyIndex < history.length - 1) {
       setHistoryIndex(historyIndex + 1);
-      setAddressDraft(history[historyIndex + 1]);
+      setAddressDraft(getEntryDisplay(history[historyIndex + 1]));
     }
   };
 
@@ -362,8 +542,47 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
     navigate(addressDraft);
   };
 
+  let pageContent;
+  if (searchQuery !== null) {
+    pageContent = (
+      <SearchResultsPage
+        key={currentEntry}
+        query={searchQuery}
+        onNavigate={navigate}
+        onReload={() => setReloadKey((key) => key + 1)}
+      />
+    );
+  } else if (isExternalEntry(currentEntry)) {
+    pageContent = <ExternalPage url={currentEntry} />;
+  } else if (currentEntry === HOME_URL) {
+    pageContent = <HomePage onNavigate={navigate} />;
+  } else if (currentEntry === BANK_URL) {
+    pageContent = <BankHomePage />;
+  } else if (currentEntry === PHISHING_URL) {
+    pageContent = <PhishingPage onNavigate={navigate} />;
+  } else if (currentEntry === MAIL_URL) {
+    pageContent = <MailStubPage />;
+  } else {
+    pageContent = <NotFoundPage onNavigate={navigate} />;
+  }
+
   return (
     <section className="browser-window" aria-label="Navegador">
+      <div className="browser-tabs">
+        <div className="browser-tab">
+          <FontAwesomeIcon icon={faGlobe} className="browser-tab__icon" />
+          <span className="browser-tab__title">{getTabTitle(currentEntry)}</span>
+          <button
+            type="button"
+            className="browser-tab__close"
+            onClick={onClose}
+            aria-label="Cerrar pestaña"
+          >
+            <FontAwesomeIcon icon={faXmark} />
+          </button>
+        </div>
+      </div>
+
       <div className="browser-toolbar">
         <button
           type="button"
@@ -405,38 +624,19 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
           <input
             value={addressDraft}
             onChange={(event) => setAddressDraft(event.target.value)}
-            aria-label="Dirección de la página"
-            placeholder="mi-banco.local"
+            aria-label="Dirección o búsqueda"
+            placeholder="Buscar o escribir una dirección"
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit" aria-label="Ir a la dirección">
+          <button type="submit" aria-label="Ir">
             <FontAwesomeIcon icon={faArrowRight} />
           </button>
         </form>
-
-        <button
-          type="button"
-          className="browser-navbtn"
-          onClick={onClose}
-          aria-label="Cerrar navegador"
-        >
-          <FontAwesomeIcon icon={faXmark} />
-        </button>
       </div>
 
       <div className="browser-body" key={reloadKey}>
-        {currentUrl === HOME_URL ? (
-          <HomePage onNavigate={navigate} />
-        ) : currentUrl === BANK_URL ? (
-          <BankHomePage onNavigate={navigate} />
-        ) : currentUrl === PHISHING_URL ? (
-          <PhishingPage onNavigate={navigate} />
-        ) : currentUrl === MAIL_URL ? (
-          <MailStubPage />
-        ) : (
-          <NotFoundPage url={currentUrl} onNavigate={navigate} />
-        )}
+        {pageContent}
       </div>
     </section>
   );

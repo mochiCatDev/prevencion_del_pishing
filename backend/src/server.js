@@ -5,6 +5,7 @@
 const cors = require("cors");
 const express = require("express");
 const authRouter = require("./auth");
+const webRouter = require("./web");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -19,6 +20,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/web", webRouter);
 
 app.listen(PORT, () => {
   console.log(`Backend de Phishing Lab escuchando en http://localhost:${PORT}`);
