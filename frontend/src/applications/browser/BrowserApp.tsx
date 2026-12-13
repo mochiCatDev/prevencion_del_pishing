@@ -13,6 +13,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState, type FormEvent } from "react";
+import { API_BASE_URL } from "../../services/auth";
 import { searchWeb, type WebResult } from "../../services/webSearch";
 import "./BrowserApp.css";
 
@@ -434,13 +435,22 @@ function SearchResultsPage({
   );
 }
 
+type ExternalViewMode = "direct" | "compatible";
+
 /**
- * Visor de webs reales: intenta incrustar el sitio en un iframe.
- * Muchos sitios lo bloquean; en ese caso la franja superior permite
- * abrirlo en una pestaña real del navegador del usuario.
+ * Visor de webs reales con tres modos:
+ * - Directa: iframe contra el sitio (solo funciona si el sitio lo permite).
+ * - Compatible: el backend descarga el HTML y lo sirve sin las cabeceras
+ *   que bloquean el iframe (mejor esfuerzo en sitios con mucho JS).
+ * - Pestaña real: abre el sitio en el navegador del usuario.
  */
 function ExternalPage({ url }: { url: string }) {
+  const [mode, setMode] = useState<ExternalViewMode>("direct");
   const hostname = getHostname(url);
+  const frameSrc =
+    mode === "direct"
+      ? url
+      : `${API_BASE_URL}/web/proxy?url=${encodeURIComponent(url)}`;
 
   return (
     <div className="external-view">
@@ -448,6 +458,24 @@ function ExternalPage({ url }: { url: string }) {
         <FontAwesomeIcon icon={faGlobe} />
         <span className="external-view__host">{hostname}</span>
         <span className="external-view__url">{url}</span>
+        <div className="external-view__modes" role="group" aria-label="Modo de vista">
+          <button
+            type="button"
+            className={mode === "direct" ? "is-active" : ""}
+            aria-pressed={mode === "direct"}
+            onClick={() => setMode("direct")}
+          >
+            Directa
+          </button>
+          <button
+            type="button"
+            className={mode === "compatible" ? "is-active" : ""}
+            aria-pressed={mode === "compatible"}
+            onClick={() => setMode("compatible")}
+          >
+            Compatible
+          </button>
+        </div>
         <a
           className="external-view__open"
           href={url}
@@ -458,12 +486,14 @@ function ExternalPage({ url }: { url: string }) {
         </a>
       </div>
       <p className="external-view__note">
-        Vista previa de la web real. Si se queda en blanco, el sitio no
-        permite incrustarse: ábrelo con el botón superior.
+        {mode === "direct"
+          ? "Vista directa: si se queda en blanco, el sitio bloquea el iframe; prueba la vista Compatible."
+          : "Vista compatible vía proxy: el contenido puede verse distinto y fallar en sitios con mucho JavaScript o con inicio de sesión."}
       </p>
       <iframe
+        key={mode}
         className="external-view__frame"
-        src={url}
+        src={frameSrc}
         title={`Sitio web ${hostname}`}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         referrerPolicy="no-referrer"
@@ -553,7 +583,7 @@ export function BrowserApp({ onClose }: BrowserAppProps) {
       />
     );
   } else if (isExternalEntry(currentEntry)) {
-    pageContent = <ExternalPage url={currentEntry} />;
+    pageContent = <ExternalPage key={currentEntry} url={currentEntry} />;
   } else if (currentEntry === HOME_URL) {
     pageContent = <HomePage onNavigate={navigate} />;
   } else if (currentEntry === BANK_URL) {

@@ -212,4 +212,142 @@ router.get("/search", async (req, res) => {
   return res.json(payload);
 });
 
+// ---------------------------------------------------------------------------
+// Vista compatible (proxy): descarga el HTML de una web pública y lo sirve
+// sin las cabeceras que bloquean el iframe (X-Frame-Options/CSP del origen).
+// Salvaguardas: solo http/https en puertos estándar, nada de hosts locales
+// ni rangos privados, redirecciones revalidadas, tamaño y tiempo límites.
+// Sigue sin poder con logins, captchas o apps JS pesadas: mejor esfuerzo.
+// ---------------------------------------------------------------------------
+
+const PROXY_TIMEOUT_MS = 10000;
+const PROXY_MAX_BYTES = 3_000_000;
+const PROXY_MAX_REDIRECTS = 5;
+
+function isPrivateHostname(hostname) {
+  const host = hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local")) return true;
+
+  const ipv4 = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  }
+
+  if (host.includes(":")) {
+    return host === "::1" || /^f[cd]/i.test(host) || /^fe[89ab]/i.test(host);
+  }
+  return false;
+}
+
+/** Valida que la URL sea pública y utilizable por el proxy, o devuelve null. */
+function validatePublicUrl(raw) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const defaultPort = url.protocol === "https:" ? "443" : "80";
+  if (url.port && url.port !== defaultPort) return null;
+  if (isPrivateHostname(url.hostname)) return null;
+  url.hash = "";
+  return url;
+}
+
+async function fetchPublicHtml(startUrl) {
+  let current = startUrl;
+
+  for (let redirect = 0; redirect <= PROXY_MAX_REDIRECTS; redirect++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PROXY_TIMEOUT_MS);
+    let response;
+    try {
+      response = await fetch(current, {
+        redirect: "manual",
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "es-ES,es;q=0.9",
+        },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("Redirección sin destino");
+      const next = validatePublicUrl(new URL(location, current).href);
+      if (!next) throw new Error("Redirección a una dirección no permitida");
+      current = next;
+      continue;
+    }
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("text/html")) {
+      throw new Error("El recurso no es una página HTML");
+    }
+
+    const html = await response.text();
+    if (html.length > PROXY_MAX_BYTES) {
+      throw new Error("La página es demasiado grande para la vista compatible");
+    }
+    return { html, finalUrl: current };
+  }
+
+  throw new Error("Demasiadas redirecciones");
+}
+
+function makeHtmlRenderable(html, finalUrl) {
+  const baseHref = `${finalUrl.origin}${finalUrl.pathname}`.replace(/&/g, "&amp;");
+  const baseTag = `<base href="${baseHref}">`;
+  const withoutCspMeta = html.replace(
+    /<meta[^>]+http-equiv=["']content-security-policy["'][^>]*>/gi,
+    "",
+  );
+  if (/<head[^>]*>/i.test(withoutCspMeta)) {
+    return withoutCspMeta.replace(/<head[^>]*>/i, (match) => `${match}${baseTag}`);
+  }
+  return `${baseTag}${withoutCspMeta}`;
+}
+
+// GET /api/web/proxy?url=https://...
+router.get("/proxy", async (req, res) => {
+  const target = validatePublicUrl(
+    typeof req.query.url === "string" ? req.query.url : "",
+  );
+  if (!target) {
+    return res
+      .status(400)
+      .json({ error: "URL no válida o no permitida en la vista compatible" });
+  }
+
+  try {
+    const { html, finalUrl } = await fetchPublicHtml(target);
+    res.set({
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.status(200).send(makeHtmlRenderable(html, finalUrl));
+  } catch {
+    return res
+      .status(502)
+      .json({ error: "No se pudo cargar la página en vista compatible" });
+  }
+});
+
 module.exports = router;
