@@ -145,18 +145,56 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
       case "echo":
         appendLines([{ kind: "output", text: argument }]);
         break;
-      case "fuerza-bruta":
-        appendLines([
-          { kind: "output" as const, text: "Iniciando ataque de fuerza bruta contra mi-banco.local..." },
-          { kind: "output" as const, text: "Probando contraseña: admin123..." },
-          { kind: "output" as const, text: "Probando contraseña: password..." },
-          { kind: "output" as const, text: "Probando contraseña: 123456..." },
-          { kind: "output" as const, text: "Probando contraseña: banco2024..." },
-          { kind: "output" as const, text: "[ERROR] Acceso denegado: contraseña incorrecta.", error: true },
-          { kind: "output" as const, text: "[!] Firewall detectó actividad sospechosa. IP bloqueada temporalmente.", error: true },
-          { kind: "output" as const, text: "¡Qué rabia! No pude entrar directamente." },
-        ]);
+      case "fuerza-bruta": {
+        (async () => {
+          if (!sessionToken) {
+            appendLines([
+              { kind: "output" as const, text: "Error: No hay sesión de NOVA OS activa." },
+            ]);
+            return;
+          }
+
+          const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+          const spinnerChars = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+          const addLine = (text: string, error = false) => {
+            appendLines([{ kind: "output" as const, text, error }]);
+          };
+
+          const progressBar = (percent: number) => {
+            const total = 20;
+            const filled = Math.round((percent / 100) * total);
+            const bar = "█".repeat(filled) + "░".repeat(total - filled);
+            return `[${bar}] ${percent}%`;
+          };
+
+          addLine("Iniciando ataque de fuerza bruta contra mi-banco.local...");
+
+          for (let i = 0; i < 100; i += 5) {
+            const spinner = spinnerChars[Math.floor(i / 5) % spinnerChars.length];
+            appendLines([
+              { kind: "output" as const, text: `${spinner} ${progressBar(i)} Crackeando contraseña...` },
+            ]);
+            await sleep(200);
+          }
+
+          addLine("");
+          addLine("Probando contraseña: admin123...");
+          await sleep(300);
+          addLine("Probando contraseña: password...");
+          await sleep(300);
+          addLine("Probando contraseña: 123456...");
+          await sleep(300);
+          addLine("Probando contraseña: banco2024...");
+          await sleep(300);
+          addLine("");
+          addLine("[ERROR] Acceso denegado: contraseña incorrecta.", true);
+          addLine("[!] Firewall detectó actividad sospechosa. IP bloqueada temporalmente.", true);
+          addLine("");
+          addLine("¡Qué rabia! No pude entrar directamente.");
+        })();
         break;
+      }
       case "cuentas": {
         (async () => {
           if (!sessionToken) {
