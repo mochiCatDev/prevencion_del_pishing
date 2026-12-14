@@ -68,6 +68,13 @@ db.exec(`
     is_new INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS bank_sessions (
+    token TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
 `);
 
 // Usuarios de demostración (cuentas ficticias de la simulación, sin bcrypt

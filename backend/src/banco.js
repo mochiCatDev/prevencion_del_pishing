@@ -3,26 +3,49 @@
 // Banca ficticia de NOVA OS.
 // Cuentas y saldos son de demostración: solo existen dentro de esta simulación.
 
+const crypto = require("node:crypto");
 const express = require("express");
 const { requireSession } = require("./auth");
 const db = require("./db");
 
 const router = express.Router();
 
-// GET /api/banco/saldo  -> saldo de la cuenta del usuario autenticado
-router.get("/saldo", requireSession, (req, res) => {
+const BANK_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+
+function requireBankSession(req, res, next) {
+  const header = req.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const row = token
+    ? db.prepare("SELECT username, expires_at FROM bank_sessions WHERE token = ?").get(token)
+    : undefined;
+
+  if (!row) {
+    return res.status(401).json({ error: "Sesión no válida" });
+  }
+
+  if (row.expires_at <= Date.now()) {
+    db.prepare("DELETE FROM bank_sessions WHERE token = ?").run(token);
+    return res.status(401).json({ error: "Sesión no válida" });
+  }
+
+  req.bankUsername = row.username;
+  return next();
+}
+
+// GET /api/banco/saldo  -> saldo de la cuenta bancaria autenticada
+router.get("/saldo", requireBankSession, (req, res) => {
   const row = db.prepare("SELECT saldo FROM cuentas WHERE username = ?").get(
-    req.authUser.username,
+    req.bankUsername,
   );
   if (!row) {
     return res.status(404).json({ error: "Cuenta no encontrada" });
   }
-  return res.json({ username: req.authUser.username, saldo: row.saldo });
+  return res.json({ username: req.bankUsername, saldo: row.saldo });
 });
 
 // POST /api/banco/transferir  -> transfiere saldo a otra cuenta
 // Body: { destino: string, monto: number }
-router.post("/transferir", requireSession, (req, res) => {
+router.post("/transferir", requireBankSession, (req, res) => {
   const { destino, monto } = req.body || {};
   const montoNum = Number(monto);
 
@@ -30,7 +53,7 @@ router.post("/transferir", requireSession, (req, res) => {
     return res.status(400).json({ error: "Destino y monto inválidos" });
   }
 
-  const origen = req.authUser.username;
+  const origen = req.bankUsername;
 
   if (destino === origen) {
     return res.status(400).json({ error: "No puedes transferirte a ti mismo" });
@@ -109,8 +132,15 @@ router.post("/login", (req, res) => {
     return res.status(401).json({ error: "Usuario o contraseña incorrectos" });
   }
 
+  const token = crypto.randomBytes(32).toString("hex");
+  const now = Date.now();
+  db.prepare(
+    "INSERT INTO bank_sessions (token, username, created_at, expires_at) VALUES (?, ?, ?, ?)",
+  ).run(token, row.username, now, now + BANK_SESSION_TTL_MS);
+
   return res.json({
     ok: true,
+    token,
     username: row.username,
     saldo: row.saldo,
   });

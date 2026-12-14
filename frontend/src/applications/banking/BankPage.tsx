@@ -52,21 +52,6 @@ export function BankPage() {
   // Token de sesión del banco (se obtiene al hacer login en el banco).
   const [bankToken, setBankToken] = useState<string | null>(null);
 
-  async function fetchCuentas() {
-    if (!bankToken) return;
-    try {
-      const response = await fetch(`${API_BASE_URL}/banco/cuentas`, {
-        headers: { Authorization: `Bearer ${bankToken}` },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        console.log("[Banco] Cuentas:", data.cuentas);
-      }
-    } catch {
-      // Ignorar errores de cuentas
-    }
-  }
-
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
@@ -85,18 +70,12 @@ export function BankPage() {
         return;
       }
 
-      setBankToken(data.token ?? data.username);
+      setBankToken(data.token);
       // Guardar el saldo inmediatamente desde la respuesta del login
       if (data.saldo !== undefined) {
         setBalance(data.saldo);
       }
       setEntered(true);
-      // También cargar cuentas para referencia
-      try {
-        await fetchCuentas();
-      } catch {
-        // Ignorar errores de cuentas
-      }
     } catch {
       setFormError("No se pudo conectar con el banco. Inténtalo de nuevo.");
     }
