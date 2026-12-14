@@ -21,6 +21,12 @@ const PROFILES = [
     isAdmin: false,
     avatar: "/perfiles/david_perez.png",
   },
+  {
+    username: "invitado",
+    roleLabel: "Invitado",
+    isAdmin: false,
+    avatar: "/perfiles/invitado.png",
+  },
 ] as const;
 
 interface LoginScreenProps {
@@ -71,7 +77,8 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   return (
     <main className="auth-screen">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <p className="auth-brand">NOVA OS</p>
+        <div className="auth-card__side">
+          <p className="auth-brand">NOVA OS</p>
         <h1>Iniciar sesión</h1>
         <p className="auth-subtitle">Bienvenido a NOVA OS</p>
 
@@ -98,9 +105,11 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
               </button>
             );
           })}
+          </div>
         </div>
 
-        <label className="auth-field" htmlFor="auth-password">
+        <div className="auth-card__main">
+          <label className="auth-field" htmlFor="auth-password">
           Contraseña
         </label>
         <input
@@ -112,6 +121,10 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           onChange={(event) => setPassword(event.target.value)}
           placeholder="Escribe tu contraseña"
         />
+
+        {selectedProfile.username === "invitado" && (
+          <p className="auth-note">Contraseña del invitado: 123456</p>
+        )}
 
         {selectedProfile.isAdmin ? (
           <fieldset className="auth-role">
@@ -152,8 +165,9 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           className="auth-submit"
           disabled={isSubmitting || password.length === 0}
         >
-          {isSubmitting ? "Entrando…" : "Iniciar sesión"}
-        </button>
+            {isSubmitting ? "Entrando…" : "Iniciar sesión"}
+          </button>
+        </div>
       </form>
     </main>
   );

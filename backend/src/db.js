@@ -251,6 +251,8 @@ const MYSQL_DDL = [
 const DEMO_USERS = [
   { username: "mochicatdev", password: "mochicatdev428", role: "admin" },
   { username: "david_perez", password: "david_perez_pro", role: "user" },
+  // Invitado: acceso limitado a NOVA OS (solo navegador y diapositivas).
+  { username: "invitado", password: "123456", role: "user" },
 ];
 
 // Cuentas bancarias de demostración (saldo ficticio, solo para la simulación).

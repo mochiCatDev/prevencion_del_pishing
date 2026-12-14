@@ -255,6 +255,11 @@ export function Desktop({
     allWallpapers.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
     allWallpapers[0];
 
+  // El invitado entra como víctima, pero solo puede usar el navegador,
+  // ver las diapositivas del Panel de control (sin modo Control) y
+  // elegir fondo en Ajustes, igual que la víctima normal.
+  const isGuest = username === "invitado";
+
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
   // Tienen ventana: Ajustes, Bicho Browser, Correo y, solo atacante,
   // Terminal y Panel de control.
@@ -270,9 +275,9 @@ export function Desktop({
       });
     } else if (id === "terminal" && desktopRole === "attacker") {
       openWindow({ appId: "terminal", title: "Terminal", width: 720, height: 460 });
-    } else if (id === "mail") {
+    } else if (id === "mail" && !isGuest) {
       openWindow({ appId: "mail", title: "Correo", width: 980, height: 620 });
-    } else if (id === "control" && desktopRole === "attacker") {
+    } else if (id === "control" && (desktopRole === "attacker" || isGuest)) {
       openWindow({
         appId: "control",
         title: "Panel de control",
@@ -284,11 +289,15 @@ export function Desktop({
 
   // Terminal y Panel de control son exclusivos del atacante:
   // a la víctima ni siquiera le aparecen en el Dock.
+  // El invitado solo ve el navegador, el Panel (diapositivas) y Ajustes.
   const attackerOnlyAppIds = new Set(["terminal", "control"]);
-  const visibleDockItems = DOCK_ITEMS.filter(
-    (item) =>
-      !attackerOnlyAppIds.has(item.id) || desktopRole === "attacker",
-  );
+  const visibleDockItems = DOCK_ITEMS.filter((item) => {
+    if (isGuest)
+      return (
+        item.id === "browser" || item.id === "control" || item.id === "settings"
+      );
+    return !attackerOnlyAppIds.has(item.id) || desktopRole === "attacker";
+  });
   const dockItemsWithActiveState = visibleDockItems.map((item) => ({
     ...item,
     isActive: getWindowByAppId(item.id) !== undefined,
@@ -351,6 +360,7 @@ export function Desktop({
                 accountRole={accountRole}
                 onOpenApp={handleDockItemClick}
                 sessionToken={sessionToken}
+                slidesOnly={isGuest}
               />
             ),
           }}
