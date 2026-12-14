@@ -1,0 +1,570 @@
+/* Panel de control del atacante: resumen de la simulación en curso. */
+
+.control-app {
+  container-type: inline-size;
+  height: 100%;
+  overflow-y: auto;
+  padding: 22px;
+  background: #12151c;
+  color: #e6edf3;
+}
+
+.control-app__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.control-app__header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.control-app__header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.control-status {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cfd3dc;
+}
+
+.control-status--running {
+  background: rgba(63, 182, 139, 0.22);
+  color: #7fe0b2;
+}
+
+.control-status--finished {
+  background: rgba(77, 163, 255, 0.2);
+  color: #9fd0ff;
+}
+
+.control-app__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.control-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.control-button--primary {
+  border: 0;
+  background: #2f81f7;
+  color: #fff;
+}
+
+.control-button--primary:hover:not(:disabled) {
+  background: #4da3ff;
+}
+
+.control-button--ghost {
+  background: transparent;
+}
+
+.control-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.control-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.control-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.control-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.control-card--events {
+  grid-column: 1 / -1;
+}
+
+.control-card__hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+/* ---------- Etapas ---------- */
+
+.control-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.control-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: #8b98a9;
+}
+
+.control-stage strong {
+  display: block;
+  font-size: 14px;
+}
+
+.control-stage small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.control-stage__marker {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.control-stage.is-current {
+  background: rgba(77, 163, 255, 0.14);
+  color: #e6edf3;
+}
+
+.control-stage.is-current .control-stage__marker {
+  background: #2f81f7;
+  color: #fff;
+}
+
+.control-stage.is-complete {
+  color: #7fe0b2;
+}
+
+.control-stage.is-complete .control-stage__marker {
+  background: rgba(63, 182, 139, 0.22);
+  color: #7fe0b2;
+}
+
+/* ---------- Participantes y accesos ---------- */
+
+.control-participants {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.control-participants li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.control-participants strong {
+  display: block;
+  font-size: 14px;
+}
+
+.control-participants small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.control-participants__state {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #ffb4ae;
+}
+
+.control-participants__state.is-connected {
+  color: #7fe0b2;
+}
+
+.control-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.control-quick-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6edf3;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control-quick-actions button:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* ---------- Eventos ---------- */
+
+.control-events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 13px;
+}
+
+.control-events li {
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.control-events time {
+  flex-shrink: 0;
+  color: #9fb0c3;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+@container (max-width: 720px) {
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Modo Presentación / Control ---------- */
+
+.control-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #12151c;
+  color: #e6edf3;
+}
+
+.control-mode-switch {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 10px 14px 0;
+}
+
+.control-mode-switch button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #9fb0c3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control-mode-switch button.is-active {
+  background: #2f81f7;
+  color: #fff;
+}
+
+.control-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.control-shell__body > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Diapositivas ---------- */
+
+.presentation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+.presentation:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(77, 163, 255, 0.55);
+}
+
+@keyframes presentation-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.presentation__slide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 32px;
+  text-align: center;
+  animation: presentation-in 0.25s ease;
+}
+
+.presentation__icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 18px;
+  border-radius: 24px;
+  background: linear-gradient(140deg, rgba(63, 182, 139, 0.35), rgba(47, 129, 247, 0.35));
+  font-size: 34px;
+  color: #9fd0ff;
+}
+
+.presentation__kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fa8d9;
+}
+
+.presentation__slide h3 {
+  max-width: 780px;
+  margin: 0 0 20px;
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.2;
+}
+
+.presentation__bullets {
+  max-width: 700px;
+  margin: 0;
+  padding-left: 22px;
+  text-align: left;
+  font-size: clamp(15px, 1.6vw, 19px);
+  line-height: 1.55;
+  color: #d7dee8;
+}
+
+.presentation__bullets li {
+  margin-bottom: 10px;
+}
+
+.presentation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.presentation__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.presentation__nav-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+  cursor: pointer;
+}
+
+.presentation__nav-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.presentation__nav-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.presentation__dots {
+  display: flex;
+  gap: 8px;
+}
+
+.presentation__dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+}
+
+.presentation__dot.is-active {
+  background: #4da3ff;
+}
+
+.presentation__counter {
+  min-width: 52px;
+  text-align: center;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+/* ---------- Botón de peligro ---------- */
+.control-button--danger {
+  background: #b3261e;
+}
+
+.control-button--danger:hover {
+  background: #d6453d;
+}
+
+/* ---------- Modal de confirmación ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal-dialog {
+  background: #23222b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  color: #e6edf3;
+}
+
+.modal-dialog h3 {
+  margin: 0 0 12px 0;
+  font-size: 18px;
+}
+
+.modal-dialog p {
+  margin: 0 0 20px 0;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.control-card__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.control-card__header-row h3 {
+  margin: 0;
+}
+
+.control-card__error {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #ffb4ae;
+}
+
+.control-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.control-credentials li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.control-credentials strong,
+.control-credentials small {
+  display: block;
+}
+
+.control-credentials small {
+  margin-top: 2px;
+  color: #9fb0c3;
+  font-size: 12px;
+  word-break: break-word;
+}
+

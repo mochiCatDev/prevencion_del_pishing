@@ -1,0 +1,102 @@
+/* Layout de NOVA OS — fase feature/desktop-layout.
+   Los tokens de tema (colores/tipografía) se refinarán en feature/desktop-theme. */
+
+.desktop {
+  position: relative;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: #e6edf3;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(56, 120, 246, 0.18), transparent 60%),
+    linear-gradient(160deg, #0d1420 0%, #0a0e14 100%);
+}
+
+/* ---------- Topbar (§7.4) ---------- */
+
+.topbar {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 14px;
+  background: rgba(10, 14, 20, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.topbar__brand {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.topbar__meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #9fb0c3;
+}
+
+.topbar__status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #3fb68b;
+}
+
+/* ---------- Workspace (§7.5) ---------- */
+
+.workspace {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------- Dock (§7.6, solo visual en esta fase) ---------- */
+
+.dock {
+  align-self: center;
+  display: flex;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(13, 20, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.dock__item {
+  position: relative;
+  cursor: pointer;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+  font-size: 20px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.dock__item:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock__item.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4da3ff;
+}

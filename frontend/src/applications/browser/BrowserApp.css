@@ -1,0 +1,560 @@
+/* Navegador ficticio con carcasa tipo Firefox (tema oscuro NOVA OS):
+   pestaña arriba, toolbar con barra unificada y página principal
+   tipo "nueva pestaña". Todavía sin WindowManager: ventana centrada. */
+
+/* El marco (posición, tamaño, sombra) lo aporta la ventana del
+   WindowManager; aquí solo ocupa todo su contenido. */
+.browser-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #23222b;
+  color: #e6edf3;
+}
+
+/* ---------- Pestaña ---------- */
+
+.browser-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px 10px 0;
+  background: #17161c;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.browser-tabs:active {
+  cursor: grabbing;
+}
+
+/* Las pestañas se encogen (flex) al añadir más, con el título en ellipsis. */
+.browser-tab {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: #9fb0c3;
+  font-size: 13px;
+}
+
+.browser-tab.is-active {
+  background: #2b2a33;
+  color: #e6edf3;
+}
+
+.browser-tab__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browser-tab__close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.browser-tab__close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #e6edf3;
+}
+
+.browser-tabs__new {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfd3dc;
+  cursor: pointer;
+}
+
+.browser-tabs__new:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Controles de la ventana del SO, en la misma fila que las pestañas. */
+.browser-tabs__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-bottom: 5px;
+}
+
+.browser-tabs__action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfd3dc;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.browser-tabs__action:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.browser-tabs__action--close:hover {
+  background: rgba(248, 81, 73, 0.75);
+  color: #fff;
+}
+
+.browser-tab-page {
+  height: 100%;
+}
+
+.browser-tab-page[hidden] {
+  display: none;
+}
+
+.browser-tab__icon {
+  color: #9fb0c3;
+}
+
+.browser-tab__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #2b2a33;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.browser-navbtn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfd3dc;
+  cursor: pointer;
+}
+
+.browser-navbtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.browser-navbtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.browser-address {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  margin-left: 4px;
+}
+
+.browser-address__icon {
+  position: absolute;
+  left: 12px;
+  color: #9fb0c3;
+  pointer-events: none;
+}
+
+.browser-address input {
+  width: 100%;
+  padding: 8px 40px 8px 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+  color: #e6edf3;
+}
+
+.browser-address input:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 0;
+}
+
+.browser-address button {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #9fb0c3;
+  cursor: pointer;
+}
+
+.browser-address button:hover {
+  color: #e6edf3;
+}
+
+.browser-body {
+  flex: 1;
+  overflow-y: auto;
+  background:
+    radial-gradient(900px 420px at 85% -5%, rgba(56, 120, 246, 0.1), transparent 60%),
+    #2b2a33;
+}
+
+/* ---------- Página principal (nueva pestaña) ---------- */
+
+.browser-home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 28px 36px;
+}
+
+.browser-home__hero {
+  text-align: center;
+}
+
+.browser-home__logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #3fb68b, #2f81f7);
+  box-shadow: 0 14px 34px rgba(63, 182, 139, 0.3);
+  font-size: 30px;
+  color: #fff;
+}
+
+.browser-home__hero h2 {
+  margin: 0 0 20px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.home-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: #9fb0c3;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.home-search:focus-within {
+  border-color: rgba(77, 163, 255, 0.65);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #e6edf3;
+  font: inherit;
+}
+
+.home-search input:focus-visible {
+  outline: none;
+}
+
+.home-search input::placeholder {
+  color: #71869c;
+}
+
+.home-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.home-shortcuts__title {
+  margin: 34px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #9fb0c3;
+  text-align: center;
+}
+
+.home-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 96px;
+  padding: 14px 8px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #e6edf3;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.home-shortcut:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.home-shortcut__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 24px;
+}
+
+/* ---------- Páginas internas ---------- */
+
+.browser-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.browser-page--wide {
+  max-width: 860px;
+}
+
+.browser-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(77, 163, 255, 0.16);
+  color: #9fd0ff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.browser-page h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.browser-page h3 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+}
+
+.browser-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.browser-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4da3ff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.browser-sites {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.browser-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 16px;
+}
+
+.browser-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.browser-form input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e6edf3;
+}
+
+.browser-form input:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 1px;
+}
+
+.browser-button {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f81f7;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.browser-button:hover {
+  background: #4da3ff;
+}
+
+.browser-button--danger {
+  background: #b3261e;
+}
+
+.browser-button--danger:hover {
+  background: #d6453d;
+}
+
+.browser-button--ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e6edf3;
+}
+
+/* ---------- Phishing educativo ---------- */
+
+.phish-alert {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid rgba(248, 81, 73, 0.45);
+  color: #ffb4ae;
+  font-weight: 600;
+}
+
+.phish-signals {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.phish-signals code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+
+/* ---------- Resultados de búsqueda reales ---------- */
+
+.search-source {
+  margin-top: 0;
+}
+
+.search-error {
+  color: #ffb4ae;
+}
+
+.search-results {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-result {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-result:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.search-result__host {
+  display: block;
+  font-size: 12px;
+  color: #9fb0c3;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.search-result__title {
+  display: block;
+  margin-top: 3px;
+  font-size: 17px;
+  color: #6db3ff;
+}
+
+.search-result__snippet {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #b9c2d0;
+}
+
+/* ---------- Visor de webs reales ---------- */
+
+.external-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 320px;
+}
+
+.external-view__frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}

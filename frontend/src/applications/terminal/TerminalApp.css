@@ -1,0 +1,56 @@
+/* Terminal ficticia: oscura, monoespaciada, con prompt verde. */
+
+.terminal-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: #0b100c;
+  color: #c9f2d4;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: text;
+}
+
+.terminal-app__line {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal-app__line--command {
+  margin-top: 6px;
+  color: #e6edf3;
+}
+
+.terminal-app__line--error {
+  color: #ff4d4d;
+  font-weight: 700;
+}
+
+.terminal-app__prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.terminal-app__prompt {
+  flex-shrink: 0;
+  color: #3fb68b;
+  font-weight: 700;
+}
+
+.terminal-app__input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #e6edf3;
+  font: inherit;
+  caret-color: #3fb68b;
+}
