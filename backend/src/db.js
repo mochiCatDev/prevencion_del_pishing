@@ -40,6 +40,14 @@ db.exec(`
     created_by TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS cuentas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    saldo INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
 `);
 
 // Usuarios de demostración (cuentas ficticias de la simulación, sin bcrypt
@@ -56,6 +64,23 @@ const insertDemoUser = db.prepare(
 
 for (const user of DEMO_USERS) {
   insertDemoUser.run(user.username, user.password, user.role, Date.now());
+}
+
+// Cuentas bancarias de demostración (saldo ficticio, solo para la simulación).
+// El atacante tiene su cuenta fantasma (saldo inicial 0) para recibir lo robado.
+// La víctima tiene saldo predeterminado para que el robo tenga impacto visual.
+// NUNCA reutilizar estas contraseñas fuera de esta demo.
+const DEMO_CUENTAS = [
+  { username: "mochicatdev", password: "banco123", saldo: 0 },
+  { username: "david_perez", password: "banco123", saldo: 5000 },
+];
+
+const insertDemoCuenta = db.prepare(
+  "INSERT OR IGNORE INTO cuentas (username, password, saldo, created_at) VALUES (?, ?, ?, ?)",
+);
+
+for (const cuenta of DEMO_CUENTAS) {
+  insertDemoCuenta.run(cuenta.username, cuenta.password, cuenta.saldo, Date.now());
 }
 
 module.exports = db;

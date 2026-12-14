@@ -187,7 +187,7 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
     if (socket?.connected) {
       socket.emit("simulation:event", {
         event: "mail:received",
-      from: `${displayName} (tú)`,
+      from: displayName,
         to: newMessage.to,
         subject: newMessage.subject,
         body: newMessage.body,

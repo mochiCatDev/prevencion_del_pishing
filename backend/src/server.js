@@ -8,6 +8,7 @@ const express = require("express");
 const { Server } = require("socket.io");
 const { router: authRouter, requireSession, validateSocketToken } = require("./auth");
 const webRouter = require("./web");
+const bancoRouter = require("./banco");
 
 const app = express();
 const server = http.createServer(app);
@@ -26,6 +27,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/web", webRouter);
+app.use("/api/banco", bancoRouter);
 
 // Recuperar correos enviados por un usuario (para que no se borren al recargar).
 app.get("/api/web/sent-mails/:from", requireSession, (req, res) => {
