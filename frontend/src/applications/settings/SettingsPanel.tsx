@@ -1,5 +1,6 @@
 import {
   faRightFromBracket,
+  faTrash,
   faUpload,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -26,6 +27,9 @@ interface SettingsPanelProps {
   /** Solo el atacante puede subir fondos nuevos al servidor. */
   canUpload?: boolean;
   onUploadWallpaper?: (file: File) => Promise<void>;
+  /** Solo la cuenta admin (mochicatdev) ve el botón de eliminar fondos. */
+  canDelete?: boolean;
+  onDeleteWallpaper?: (wallpaperId: string) => Promise<void>;
 }
 
 /**
@@ -42,10 +46,15 @@ export function SettingsPanel({
   onLogout,
   canUpload = false,
   onUploadWallpaper,
+  canDelete = false,
+  onDeleteWallpaper,
 }: SettingsPanelProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
 
   const handleUploadChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -66,6 +75,26 @@ export function SettingsPanel({
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleDeleteWallpaper = async (wallpaper: WallpaperOption) => {
+    if (!onDeleteWallpaper) return;
+
+    setDeletingId(wallpaper.id);
+    setDeleteError(null);
+    setDeleteSuccess(null);
+    try {
+      await onDeleteWallpaper(wallpaper.id);
+      setDeleteSuccess(`“${wallpaper.label}” eliminado.`);
+    } catch (deleteFailure) {
+      setDeleteError(
+        deleteFailure instanceof Error
+          ? deleteFailure.message
+          : "No se pudo eliminar el fondo.",
+      );
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -141,20 +170,49 @@ export function SettingsPanel({
             {wallpapers.map((wallpaper) => {
               const isSelected = wallpaper.id === selectedId;
               return (
-                <button
-                  key={wallpaper.id}
-                  type="button"
-                  className={`wallpaper-option${isSelected ? " is-selected" : ""}`}
-                  onClick={() => onSelect(wallpaper.id)}
-                  aria-pressed={isSelected}
-                  aria-label={`Usar ${wallpaper.label} como fondo de pantalla`}
-                >
-                  <img src={wallpaper.url} alt="" loading="lazy" draggable={false} />
-                  <span className="wallpaper-option__label">{wallpaper.label}</span>
-                </button>
+                <div key={wallpaper.id} className="wallpaper-option-wrap">
+                  <button
+                    type="button"
+                    className={`wallpaper-option${isSelected ? " is-selected" : ""}`}
+                    onClick={() => onSelect(wallpaper.id)}
+                    aria-pressed={isSelected}
+                    aria-label={`Usar ${wallpaper.label} como fondo de pantalla`}
+                  >
+                    <img src={wallpaper.url} alt="" loading="lazy" draggable={false} />
+                    <span className="wallpaper-option__label">{wallpaper.label}</span>
+                  </button>
+                  {canDelete &&
+                    onDeleteWallpaper &&
+                    wallpaper.id.startsWith("uploaded-") && (
+                      <button
+                        type="button"
+                        className="wallpaper-option__delete"
+                        disabled={deletingId === wallpaper.id}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void handleDeleteWallpaper(wallpaper);
+                        }}
+                        aria-label={`Eliminar fondo ${wallpaper.label}`}
+                        title="Eliminar fondo"
+                      >
+                        <FontAwesomeIcon icon={faTrash} />
+                      </button>
+                    )}
+                </div>
               );
             })}
           </div>
+
+          {deleteError && (
+            <p className="settings-upload__error" role="alert">
+              {deleteError}
+            </p>
+          )}
+          {deleteSuccess && (
+            <p className="settings-upload__success" role="status">
+              {deleteSuccess}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ import {
 } from "../../applications/settings/SettingsPanel";
 import type { AccountRole, DesktopRole } from "../../services/auth";
 import {
+  deleteUploadedWallpaper,
   listUploadedWallpapers,
   uploadWallpaper,
   type UploadedWallpaper,
@@ -141,6 +142,16 @@ export function Desktop({
     setSelectedWallpaperId(uploaded.id);
   };
 
+  const handleDeleteWallpaper = async (wallpaperId: string) => {
+    await deleteUploadedWallpaper(sessionToken, wallpaperId);
+    setUploadedWallpapers((previous) =>
+      previous.filter((wallpaper) => wallpaper.id !== wallpaperId),
+    );
+    if (selectedWallpaperId === wallpaperId) {
+      setSelectedWallpaperId(WALLPAPERS[0].id);
+    }
+  };
+
   // Guarda la preferencia cada vez que cambia el fondo seleccionado.
   useEffect(() => {
     try {
@@ -216,6 +227,8 @@ export function Desktop({
                 onSelect={setSelectedWallpaperId}
                 canUpload={desktopRole === "attacker"}
                 onUploadWallpaper={handleUploadWallpaper}
+                canDelete={accountRole === "admin"}
+                onDeleteWallpaper={handleDeleteWallpaper}
                 userName={username}
                 userMeta={`${accountRole === "admin" ? "Administrador" : "Usuario"} · ${
                   desktopRole === "attacker" ? "Atacante" : "Víctima"

@@ -177,6 +177,42 @@
   color: #e6edf3;
 }
 
+/* ---------- Eliminar fondo (solo admin) ---------- */
+
+.wallpaper-option-wrap {
+  position: relative;
+}
+
+.wallpaper-option-wrap .wallpaper-option {
+  width: 100%;
+}
+
+.wallpaper-option__delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(10, 10, 14, 0.72);
+  color: #ffb4ae;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wallpaper-option__delete:hover:not(:disabled) {
+  background: rgba(179, 38, 30, 0.9);
+  color: #fff;
+}
+
+.wallpaper-option__delete:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ---------- Subir fondo (solo atacante) ---------- */
 
 .settings-upload {

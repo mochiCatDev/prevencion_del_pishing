@@ -401,6 +401,7 @@ const listWallpapers = db.prepare(
 const findWallpaper = db.prepare(
   "SELECT id, name, mime, data FROM wallpapers WHERE id = ?",
 );
+const deleteWallpaper = db.prepare("DELETE FROM wallpapers WHERE id = ?");
 
 function toUploadedWallpaper(row) {
   return {
@@ -476,6 +477,24 @@ router.post(
     });
   },
 );
+
+// DELETE /api/web/wallpapers/:id  -> solo la cuenta admin (mochicatdev).
+// El usuario común ve la lista actualizada, pero no puede modificarla.
+router.delete("/wallpapers/:id", requireSession, (req, res) => {
+  if (req.authUser.role !== "admin") {
+    return res
+      .status(403)
+      .json({ error: "Solo el administrador puede eliminar fondos" });
+  }
+
+  const id = Number.parseInt(req.params.id, 10);
+  const result = Number.isInteger(id) ? deleteWallpaper.run(id) : { changes: 0 };
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Fondo no encontrado" });
+  }
+
+  return res.json({ ok: true });
+});
 
 // GET /api/web/wallpapers/:id/image  -> binario guardado en la DB
 router.get("/wallpapers/:id/image", (req, res) => {

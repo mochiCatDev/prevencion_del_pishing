@@ -60,6 +60,26 @@ export async function listUploadedWallpapers(
   return items.map(toUploadedWallpaper);
 }
 
+/** Elimina un fondo subido (solo la cuenta admin lo consigue en el servidor). */
+export async function deleteUploadedWallpaper(
+  token: string,
+  wallpaperId: string,
+): Promise<void> {
+  const numericId = wallpaperId.replace(/^uploaded-/, "");
+  const response = await fetch(
+    `${API_BASE_URL}/web/wallpapers/${encodeURIComponent(numericId)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "No se pudo eliminar el fondo"));
+  }
+}
+
 /** Sube una imagen como fondo nuevo (solo la sesión atacante lo consigue). */
 export async function uploadWallpaper(
   token: string,
