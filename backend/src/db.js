@@ -16,6 +16,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { hashPassword, isHashed } = require("./passwords");
 
 // Carga backend/.env si existe (desarrollo local); en Render las variables
 // vienen del dashboard. No pisa variables ya definidas en el entorno.
@@ -245,8 +246,10 @@ const MYSQL_DDL = [
    )`,
 ];
 
-// Usuarios de demostración (cuentas ficticias de la simulación, sin bcrypt
-// por decisión del proyecto: no protegen ningún dato real).
+// Usuarios de demostración (cuentas ficticias de la simulación).
+// Las contraseñas de esta lista son la semilla en claro SOLO para poder
+// generar su hash scrypt al sembrar/migrar la BD (ver passwords.js);
+// en la base de datos únicamente se guarda el hash.
 // NUNCA reutilizar estas contraseñas fuera de esta demo.
 const DEMO_USERS = [
   { username: "mochicatdev", password: "mochicatdev428", role: "admin" },
@@ -291,15 +294,16 @@ async function initDatabase() {
     for (const user of DEMO_USERS) {
       await pool.query(
         "INSERT IGNORE INTO users (username, password, role, created_at) VALUES (?, ?, ?, ?)",
-        [user.username, user.password, user.role, Date.now()],
+        [user.username, hashPassword(user.password), user.role, Date.now()],
       );
     }
     for (const cuenta of DEMO_CUENTAS) {
       await pool.query(
         "INSERT IGNORE INTO cuentas (username, password, saldo, created_at) VALUES (?, ?, ?, ?)",
-        [cuenta.username, cuenta.password, cuenta.saldo, Date.now()],
+        [cuenta.username, hashPassword(cuenta.password), cuenta.saldo, Date.now()],
       );
     }
+    await migratePlainPasswords();
     return;
   }
 
@@ -309,14 +313,46 @@ async function initDatabase() {
     "INSERT OR IGNORE INTO users (username, password, role, created_at) VALUES (?, ?, ?, ?)",
   );
   for (const user of DEMO_USERS) {
-    insertDemoUser.run(user.username, user.password, user.role, Date.now());
+    insertDemoUser.run(user.username, hashPassword(user.password), user.role, Date.now());
   }
 
   const insertDemoCuenta = sqlite.prepare(
     "INSERT OR IGNORE INTO cuentas (username, password, saldo, created_at) VALUES (?, ?, ?, ?)",
   );
   for (const cuenta of DEMO_CUENTAS) {
-    insertDemoCuenta.run(cuenta.username, cuenta.password, cuenta.saldo, Date.now());
+    insertDemoCuenta.run(cuenta.username, hashPassword(cuenta.password), cuenta.saldo, Date.now());
+  }
+
+  await migratePlainPasswords();
+}
+
+// Migra a hash scrypt las contraseñas de demostración que ya existían
+// guardadas en claro en una BD anterior (local o TiDB). Las filas que
+// ya tienen hash no se tocan, así que es seguro ejecutarla en cada arranque.
+async function migratePlainPasswords() {
+  for (const user of DEMO_USERS) {
+    const row = await queryOne(
+      "SELECT password FROM users WHERE username = ?",
+      [user.username],
+    );
+    if (row && !isHashed(row.password)) {
+      await execute("UPDATE users SET password = ? WHERE username = ?", [
+        hashPassword(user.password),
+        user.username,
+      ]);
+    }
+  }
+  for (const cuenta of DEMO_CUENTAS) {
+    const row = await queryOne(
+      "SELECT password FROM cuentas WHERE username = ?",
+      [cuenta.username],
+    );
+    if (row && !isHashed(row.password)) {
+      await execute("UPDATE cuentas SET password = ? WHERE username = ?", [
+        hashPassword(cuenta.password),
+        cuenta.username,
+      ]);
+    }
   }
 }
 
