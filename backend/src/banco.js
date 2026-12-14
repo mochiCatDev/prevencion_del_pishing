@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const express = require("express");
 const { requireSession } = require("./auth");
 const db = require("./db");
+const { emitToUser } = require("./realtime");
 
 const router = express.Router();
 
@@ -91,6 +92,20 @@ router.post("/transferir", requireBankSession, (req, res) => {
     tx();
   } catch {
     return res.status(500).json({ error: "Error al procesar la transferencia" });
+  }
+
+  // Avisar en tiempo real a la cuenta de origen y a la de destino si están conectadas.
+  const transferPayload = {
+    event: "bank:transfer",
+    from: origen,
+    to: destino,
+    monto: montoNum,
+    message: `Transferencia realizada: $${montoNum.toLocaleString("es-MX")} de ${origen} a ${destino}`,
+    at: new Date(ahora).toISOString(),
+  };
+  emitToUser(origen, "bank:transfer", transferPayload);
+  if (destino !== origen) {
+    emitToUser(destino, "bank:transfer", transferPayload);
   }
 
   return res.json({

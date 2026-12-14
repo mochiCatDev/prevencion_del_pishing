@@ -7,8 +7,9 @@ import {
   faShieldHalved,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { API_BASE_URL } from "../../services/auth";
+import { getSocket } from "../../services/socket";
 import "./BankPage.css";
 
 type BankView = "resumen" | "movimientos" | "transferir";
@@ -51,6 +52,35 @@ export function BankPage() {
 
   // Token de sesión del banco (se obtiene al hacer login en el banco).
   const [bankToken, setBankToken] = useState<string | null>(null);
+
+  // Si otra sesión mueve el saldo de esta cuenta, refrescar al instante.
+  useEffect(() => {
+    if (!entered || !bankToken) return;
+    const socket = getSocket();
+    if (!socket) return;
+
+    const refreshSaldo = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/banco/saldo`, {
+          headers: { Authorization: `Bearer ${bankToken}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setBalance(data.saldo);
+        }
+      } catch {
+        // La próxima acción manual volverá a consultar el saldo.
+      }
+    };
+
+    const handler = () => {
+      void refreshSaldo();
+    };
+    socket.on("bank:transfer", handler);
+    return () => {
+      socket.off("bank:transfer", handler);
+    };
+  }, [entered, bankToken]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

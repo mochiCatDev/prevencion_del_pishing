@@ -577,6 +577,7 @@ router.delete("/reset", requireSession, (req, res) => {
       // Restablecer cuentas bancarias
       db.prepare("UPDATE cuentas SET saldo = 5000, password = 'banco123' WHERE username = 'david_perez'").run();
       db.prepare("UPDATE cuentas SET saldo = 0, password = 'banco123' WHERE username = 'mochicatdev'").run();
+      db.prepare("UPDATE cuentas SET saldo = 1000, password = 'banco123' WHERE username NOT IN ('david_perez', 'mochicatdev')").run();
       // Cerrar todas las sesiones activas (NOVA OS y banco)
       db.prepare("DELETE FROM sessions").run();
       db.prepare("DELETE FROM bank_sessions").run();

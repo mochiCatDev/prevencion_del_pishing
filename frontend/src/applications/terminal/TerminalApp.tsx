@@ -224,7 +224,7 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
               { kind: "output" as const, text: "------------------------------" },
             ];
             for (const c of cuentas) {
-              lines.push({ kind: "output" as const, text: `${c.username.padEnd(20)} | $${c.saldo.toLocaleString()}` });
+              lines.push({ kind: "output" as const, text: `${`${c.username}@nova.local`.padEnd(34)} | $${c.saldo.toLocaleString()}` });
             }
             appendLines(lines);
           } catch {

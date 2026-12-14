@@ -100,6 +100,25 @@ for (const user of DEMO_USERS) {
 const DEMO_CUENTAS = [
   { username: "mochicatdev", password: "banco123", saldo: 0 },
   { username: "david_perez", password: "banco123", saldo: 5000 },
+  // Otros clientes ficticios del banco (para que la lista del atacante parezca real).
+  { username: "ana_garcia", password: "banco123", saldo: 1850 },
+  { username: "juan_perez", password: "banco123", saldo: 2400 },
+  { username: "maria_lopez", password: "banco123", saldo: 920 },
+  { username: "carlos_ruiz", password: "banco123", saldo: 3100 },
+  { username: "laura_mendez", password: "banco123", saldo: 1750 },
+  { username: "diego_torres", password: "banco123", saldo: 640 },
+  { username: "sofia_castillo", password: "banco123", saldo: 2750 },
+  { username: "miguel_hernandez", password: "banco123", saldo: 1330 },
+  { username: "valeria_rios", password: "banco123", saldo: 4200 },
+  { username: "alejandro_vargas", password: "banco123", saldo: 860 },
+  { username: "fernanda_orozco", password: "banco123", saldo: 2050 },
+  { username: "ricardo_mendoza", password: "banco123", saldo: 1470 },
+  { username: "patricia_solis", password: "banco123", saldo: 3880 },
+  { username: "hugo_ramirez", password: "banco123", saldo: 720 },
+  { username: "isabel_cruz", password: "banco123", saldo: 2260 },
+  { username: "roberto_nava", password: "banco123", saldo: 1940 },
+  { username: "camila_rios", password: "banco123", saldo: 1080 },
+  { username: "eduardo_luna", password: "banco123", saldo: 3320 },
 ];
 
 const insertDemoCuenta = db.prepare(

@@ -10,6 +10,7 @@ const { router: authRouter, requireSession, validateSocketToken } = require("./a
 const webRouter = require("./web");
 const bancoRouter = require("./banco");
 const db = require("./db");
+const realtime = require("./realtime");
 
 const app = express();
 const server = http.createServer(app);
@@ -52,9 +53,10 @@ const io = new Server(server, {
   },
 });
 
-// Mapa de sesiones activas por socket y por username.
+realtime.initRealtime(io);
+
+// Mapa de sesiones activas por socket.
 const sessions = new Map(); // socket.id -> { username, role, desktopRole, token }
-const userSockets = new Map(); // username -> socket.id
 
 // Correos enviados por el atacante (memoria temporal, se pierde al reiniciar el servidor).
 // Cada entrada: { id, from, to, subject, body, time, readBy }
@@ -76,7 +78,7 @@ io.use((socket, next) => {
     desktopRole: session.user.desktopRole,
     token,
   });
-  userSockets.set(session.user.username, socket.id);
+  realtime.registerUserSocket(session.user.username, socket.id);
 
   next();
 });
@@ -100,7 +102,7 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     sessions.delete(socket.id);
-    userSockets.delete(user.username);
+    realtime.unregisterUserSocket(user.username, socket.id);
     io.to("simulation").emit("simulation:participant_left", {
       username: user.username,
       at: new Date().toISOString(),
@@ -142,11 +144,11 @@ io.on("connection", (socket) => {
       }
 
       // Buscar el socket del destinatario por username exacto o por correo.
-      let targetSocketId = userSockets.get(data.to);
+      let targetSocketId = realtime.getUserSocket(data.to);
       if (!targetSocketId) {
         // Intento por parte antes del @ del correo (ej. "david@nova.local" -> "david")
         const maybeUser = String(data.to).split("@")[0];
-        targetSocketId = userSockets.get(maybeUser);
+        targetSocketId = realtime.getUserSocket(maybeUser);
       }
 
       if (targetSocketId) {

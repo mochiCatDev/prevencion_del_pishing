@@ -188,6 +188,10 @@ export function Desktop({
         case "simulation:completed":
           show("La simulación ha finalizado", "success");
           break;
+        case "bank:transfer":
+          show(String(message ?? "Transferencia realizada"), "alert");
+          playNotificationSound();
+          break;
         case "simulation:event":
           show(String(message ?? "Nuevo acontecimiento"), "info");
           break;
@@ -201,6 +205,7 @@ export function Desktop({
     simSocket.on("simulation:alert", handleEvent);
     simSocket.on("simulation:started", handleEvent);
     simSocket.on("simulation:completed", handleEvent);
+    simSocket.on("bank:transfer", handleEvent);
 
     return () => {
       simSocket.off("simulation:event", handleEvent);
@@ -208,6 +213,7 @@ export function Desktop({
       simSocket.off("simulation:alert", handleEvent);
       simSocket.off("simulation:started", handleEvent);
       simSocket.off("simulation:completed", handleEvent);
+      simSocket.off("bank:transfer", handleEvent);
     };
   }, [sessionToken, show, playNotificationSound]);
 
