@@ -191,7 +191,6 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
           addLine("[ERROR] Acceso denegado: contraseña incorrecta.", true);
           addLine("[!] Firewall detectó actividad sospechosa. IP bloqueada temporalmente.", true);
           addLine("");
-          addLine("¡Qué rabia! No pude entrar directamente.");
         })();
         break;
       }
