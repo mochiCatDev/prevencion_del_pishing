@@ -124,10 +124,14 @@ io.on("connection", (socket) => {
     console.log("[Backend] simulation:event recibido:", JSON.stringify(data));
 
     if (data.event === "mail:received") {
+      // El `from` lo define el remitente (puede ser un alias ficticio). Esto
+      // permite demostrar suplantación de identidad en la clase.
+      const from = String(data.from || user.username);
+
       // Guardar el correo enviado (para que no se borre al recargar el remitente).
       const mailRecord = {
         id: `mail-${Date.now()}`,
-        from: user.username,
+        from,
         to: data.to,
         subject: data.subject,
         body: data.body,
@@ -147,7 +151,7 @@ io.on("connection", (socket) => {
       if (targetSocketId) {
         io.to(targetSocketId).emit("mail:received", {
           id: mailRecord.id,
-          from: user.username,
+          from,
           to: data.to,
           subject: data.subject,
           body: data.body,
@@ -161,6 +165,7 @@ io.on("connection", (socket) => {
       // Confirmar al remitente que el mensaje fue aceptado para entrega.
       socket.emit("mail:sent", {
         id: mailRecord.id,
+        from,
         to: data.to,
         subject: data.subject,
         at: mailRecord.time,

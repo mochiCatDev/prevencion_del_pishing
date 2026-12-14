@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import "./TerminalApp.css";
 
 interface TerminalLine {
@@ -10,11 +10,12 @@ interface TerminalLine {
 const HELP_LINES = [
   "Comandos disponibles:",
   "  help        Muestra esta ayuda",
-  "  whoami      Usuario de la sesión",
+  "  whoami      Usuario de la sesión (incluye alias si está activo)",
   "  pwd         Carpeta actual",
   "  ls          Lista archivos virtuales",
   "  date        Fecha y hora actuales",
   "  echo texto  Repite el texto",
+  "  alias <nombre>  Cambia tu nombre de visualización (suplantación de identidad)",
   "  estado      Estado de la sesión",
   "  neofetch    Información del sistema",
   "  clear       Limpia la pantalla",
@@ -23,6 +24,10 @@ const HELP_LINES = [
 
 interface TerminalAppProps {
   username: string;
+  /** Nombre de visualización actual (puede ser un alias ficticio). */
+  alias: string | null;
+  /** Callback para cambiar la identidad desde la terminal. */
+  onAliasChange?: (name: string) => void;
   /** Cierra la ventana de la terminal (comando exit/salir). */
   onCloseWindow?: () => void;
 }
@@ -32,7 +37,7 @@ interface TerminalAppProps {
  * Solo interpreta comandos educativos predefinidos: nunca ejecuta
  * comandos reales del sistema operativo.
  */
-export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
+export function TerminalApp({ username, alias, onAliasChange, onCloseWindow }: TerminalAppProps) {
   const [lines, setLines] = useState<TerminalLine[]>([
     {
       id: 1,
@@ -44,12 +49,14 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
   const [draft, setDraft] = useState("");
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+  // Nombre mostrado en el prompt: usa el alias si está activo.
+  const displayName = useMemo(() => alias ?? username, [alias, username]);
 
   const nextLineIdRef = useRef(3);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const prompt = `${username}@nova:~$`;
+  const prompt = `${displayName}@nova:~$`;
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -94,11 +101,28 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
         appendLines(HELP_LINES.map((text) => ({ kind: "output" as const, text })));
         break;
       case "whoami":
-        appendLines([{ kind: "output", text: username }]);
+        appendLines([
+          { kind: "output" as const, text: displayName },
+          { kind: "output" as const, text: alias ? `(suplantando como: ${alias})` : "" },
+        ].filter(Boolean));
         break;
       case "pwd":
         appendLines([{ kind: "output", text: `/home/${username}` }]);
         break;
+      case "alias": {
+        if (!argument) {
+          appendLines([
+            { kind: "output", text: `Alias actual: ${alias ?? "(ninguno)"}` },
+          ]);
+          break;
+        }
+        onAliasChange?.(argument);
+        appendLines([
+          { kind: "output", text: `Identidad cambiada a: ${argument}` },
+          { kind: "output", text: "Ahora tus correos se enviarán con este nombre." },
+        ]);
+        break;
+      }
       case "ls":
         appendLines([
           { kind: "output", text: "Documentos  Descargas  Escritorio  proyectos" },
@@ -116,17 +140,25 @@ export function TerminalApp({ username, onCloseWindow }: TerminalAppProps) {
         appendLines([{ kind: "output", text: argument }]);
         break;
       case "simulacion":
-      case "estado":
-        appendLines([
-          { kind: "output", text: "Phishing Lab" },
-          { kind: "output", text: `Usuario: ${username}` },
-          { kind: "output", text: "Rol: atacante" },
-          { kind: "output", text: "Equipo: NOVA OS" },
-        ]);
+      case "estado": {
+        const lines: Array<Omit<TerminalLine, "id">> = [
+          { kind: "output" as const, text: "Phishing Lab" },
+          { kind: "output" as const, text: `Usuario: ${username}` },
+        ];
+        if (alias) {
+          lines.push({ kind: "output" as const, text: `Identidad visible: ${alias}` });
+        }
+        lines.push(
+          { kind: "output" as const, text: "Rol: atacante" },
+          { kind: "output" as const, text: "Equipo: NOVA OS" },
+        );
+        appendLines(lines);
         break;
+      }
       case "neofetch":
         appendLines([
           { kind: "output", text: "NOVA OS" },
+          { kind: "output", text: `Usuario: ${displayName}` },
           { kind: "output", text: "Kernel: nova-kernel" },
           { kind: "output", text: "Shell: nova-sh" },
           { kind: "output", text: "Escritorio: NOVA OS" },

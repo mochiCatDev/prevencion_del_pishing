@@ -79,6 +79,8 @@ function getSnippet(message: MailMessage): string {
 
 interface MailAppProps {
   username: string;
+  /** Nombre de visualización (puede ser un alias ficticio si el atacante lo cambió). */
+  displayName: string;
   desktopRole: DesktopRole;
   socket: Socket | null;
   sessionToken: string;
@@ -89,7 +91,7 @@ interface MailAppProps {
  * Cuando el atacante envía un mensaje, se emite por Socket.IO y la
  * víctima lo recibe en tiempo real en su bandeja de entrada.
  */
-export function MailApp({ username, desktopRole, socket, sessionToken }: MailAppProps) {
+export function MailApp({ username, displayName, desktopRole, socket, sessionToken }: MailAppProps) {
   // El atacante empieza con el correo vacío; la víctima, con ejemplos.
   const [messages, setMessages] = useState<MailMessage[]>(() =>
     desktopRole === "attacker" ? [] : VICTIM_EXAMPLE_MESSAGES,
@@ -185,7 +187,7 @@ export function MailApp({ username, desktopRole, socket, sessionToken }: MailApp
     if (socket?.connected) {
       socket.emit("simulation:event", {
         event: "mail:received",
-        from: `${username} (tú)`,
+      from: `${displayName} (tú)`,
         to: newMessage.to,
         subject: newMessage.subject,
         body: newMessage.body,

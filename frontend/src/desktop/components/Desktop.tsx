@@ -119,6 +119,9 @@ export function Desktop({
   const [uploadedWallpapers, setUploadedWallpapers] = useState<
     UploadedWallpaper[]
   >([]);
+  // Identidad ficticia que usa el atacante al enviar correos (suplantación).
+  // null = usa el nombre de usuario real de la sesión.
+  const [alias, setAlias] = useState<string | null>(null);
 
   // Carga los fondos guardados en el backend (los subidos por el atacante).
   useEffect(() => {
@@ -321,12 +324,15 @@ export function Desktop({
             terminal: (
               <TerminalApp
                 username={username}
+                alias={alias}
+                onAliasChange={setAlias}
                 onCloseWindow={() => closeWindow("terminal")}
               />
             ),
             mail: (
               <MailApp
                 username={username}
+                displayName={alias ?? username}
                 desktopRole={desktopRole}
                 socket={getSocket()}
                 sessionToken={sessionToken}
