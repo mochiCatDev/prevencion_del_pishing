@@ -45,6 +45,8 @@ const WALLPAPERS: WallpaperOption[] = [
     label: "Fondo 6",
     url: "https://wallpapercave.com/wp/wp14027061.jpg",
   },
+  // Carpeta local del proyecto: frontend/public/fondos_de_pantalla/
+  { id: "local-7", label: "Fondo local", url: "/fondos_de_pantalla/7.jpeg" },
 ];
 
 /** Clave en localStorage donde se guarda la preferencia de fondo del usuario. */
