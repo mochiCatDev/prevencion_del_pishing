@@ -4,7 +4,7 @@
  */
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+  import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 /** Tipo de cuenta en el sistema. */
 export type AccountRole = "admin" | "user";

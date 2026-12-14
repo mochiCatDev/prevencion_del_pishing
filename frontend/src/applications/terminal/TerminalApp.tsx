@@ -152,7 +152,7 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
             return;
           }
           try {
-            const response = await fetch(`${API_BASE_URL}/api/banco/cuentas`, {
+            const response = await fetch(`${API_BASE_URL}/banco/cuentas`, {
               headers: { Authorization: `Bearer ${sessionToken}` },
             });
             if (!response.ok) {

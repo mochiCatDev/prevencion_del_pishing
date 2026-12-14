@@ -55,7 +55,7 @@ export function BankPage() {
   async function fetchSaldo() {
     if (!bankToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/banco/saldo`, {
+      const response = await fetch(`${API_BASE_URL}/banco/saldo`, {
         headers: { Authorization: `Bearer ${bankToken}` },
       });
       if (response.ok) {
@@ -72,7 +72,7 @@ export function BankPage() {
   async function fetchCuentas() {
     if (!bankToken) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/banco/cuentas`, {
+      const response = await fetch(`${API_BASE_URL}/banco/cuentas`, {
         headers: { Authorization: `Bearer ${bankToken}` },
       });
       if (response.ok) {
@@ -90,7 +90,7 @@ export function BankPage() {
     setSuccessMessage(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/banco/login`, {
+      const response = await fetch(`${API_BASE_URL}/banco/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -150,7 +150,7 @@ export function BankPage() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/banco/transferir`, {
+      const response = await fetch(`${API_BASE_URL}/banco/transferir`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -203,7 +203,7 @@ export function BankPage() {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/banco/transferir`, {
+      const response = await fetch(`${API_BASE_URL}/banco/transferir`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
