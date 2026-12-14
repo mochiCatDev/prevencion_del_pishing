@@ -1,0 +1,177 @@
+/* Pantalla de inicio de sesión de NOVA OS (previa al escritorio). */
+
+.auth-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: #e6edf3;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(56, 120, 246, 0.2), transparent 60%),
+    linear-gradient(160deg, #0d1420 0%, #0a0e14 100%);
+}
+
+.auth-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: #9fb0c3;
+  background: #0a0e14;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 28px;
+  border-radius: 20px;
+  background: rgba(13, 20, 32, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.auth-brand {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #9fb0c3;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.auth-subtitle {
+  margin: 6px 0 20px;
+  font-size: 14px;
+  color: #9fb0c3;
+}
+
+.auth-profiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.auth-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e6edf3;
+  cursor: pointer;
+}
+
+.auth-profile:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.auth-profile.is-selected {
+  border-color: #4da3ff;
+  background: rgba(77, 163, 255, 0.14);
+}
+
+.auth-profile__avatar {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.auth-profile__name {
+  font-weight: 600;
+}
+
+.auth-profile__role {
+  font-size: 12px;
+  color: #9fb0c3;
+}
+
+.auth-field {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6edf3;
+}
+
+.auth-input:focus-visible {
+  outline: 2px solid #4da3ff;
+  outline-offset: 1px;
+}
+
+.auth-role {
+  display: flex;
+  gap: 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-role legend {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-role label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: #9fb0c3;
+}
+
+.auth-error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 81, 73, 0.14);
+  border: 1px solid rgba(248, 81, 73, 0.4);
+  color: #ffb4ae;
+  font-size: 14px;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 0;
+  background: #2f81f7;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #4da3ff;
+}
+
+.auth-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

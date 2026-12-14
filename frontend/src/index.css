@@ -1,0 +1,26 @@
+/* Estilos globales mínimos. El tema visual de NOVA OS va en
+   feature/desktop-theme (idea.md §17, Fase 2). */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #0a0e14;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font: inherit;
+}
