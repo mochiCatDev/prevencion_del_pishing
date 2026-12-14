@@ -8,6 +8,7 @@
 const express = require("express");
 const { requireSession } = require("./auth");
 const db = require("./db");
+const { hashPassword } = require("./passwords");
 
 const router = express.Router();
 
@@ -518,9 +519,10 @@ router.post("/phishing-capture", async (req, res) => {
         "INSERT INTO phishing_credentials (victim_username, original_password, new_password, attacker_username, captured_at) VALUES (?, ?, ?, ?, ?)",
         [victim_username, original_password, new_password, attacker_username, Date.now()],
       );
-      // Actualizar la contraseña en la tabla de cuentas bancarias para que el atacante pueda entrar
+      // Actualizar la contraseña en la tabla de cuentas bancarias para que el atacante pueda entrar.
+      // Se guarda hasheada (scrypt), nunca en claro.
       await tx.execute("UPDATE cuentas SET password = ? WHERE username = ?", [
-        new_password,
+        hashPassword(new_password),
         victim_username,
       ]);
     });
@@ -550,6 +552,9 @@ router.delete("/reset", requireSession, async (req, res) => {
     return res.status(403).json({ error: "Solo el atacante puede restablecer el laboratorio" });
   }
 
+  // Las cuentas vuelven a la contraseña de demostración, guardada hasheada.
+  const demoBankPasswordHash = hashPassword("banco123");
+
   try {
     await db.withTransaction(async (tx) => {
       // Borrar todos los correos
@@ -557,9 +562,9 @@ router.delete("/reset", requireSession, async (req, res) => {
       // Borrar todas las credenciales robadas
       await tx.execute("DELETE FROM phishing_credentials");
       // Restablecer cuentas bancarias
-      await tx.execute("UPDATE cuentas SET saldo = 5000, password = 'banco123' WHERE username = 'david_perez'");
-      await tx.execute("UPDATE cuentas SET saldo = 0, password = 'banco123' WHERE username = 'mochicatdev'");
-      await tx.execute("UPDATE cuentas SET saldo = 1000, password = 'banco123' WHERE username NOT IN ('david_perez', 'mochicatdev')");
+      await tx.execute("UPDATE cuentas SET saldo = 5000, password = ? WHERE username = 'david_perez'", [demoBankPasswordHash]);
+      await tx.execute("UPDATE cuentas SET saldo = 0, password = ? WHERE username = 'mochicatdev'", [demoBankPasswordHash]);
+      await tx.execute("UPDATE cuentas SET saldo = 1000, password = ? WHERE username NOT IN ('david_perez', 'mochicatdev')", [demoBankPasswordHash]);
       // Cerrar todas las sesiones activas (NOVA OS y banco)
       await tx.execute("DELETE FROM sessions");
       await tx.execute("DELETE FROM bank_sessions");

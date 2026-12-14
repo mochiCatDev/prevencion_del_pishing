@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const express = require("express");
 const { requireSession } = require("./auth");
 const db = require("./db");
+const { verifyPassword } = require("./passwords");
 const { emitToUser } = require("./realtime");
 
 const router = express.Router();
@@ -148,12 +149,14 @@ router.post("/login", async (req, res) => {
     return res.status(400).json({ error: "Usuario y contraseña requeridos" });
   }
 
+  // La contraseña guardada es un hash scrypt: se busca por usuario
+  // y se verifica contra el hash (antes se comparaba en claro en SQL).
   const row = await db.queryOne(
-    "SELECT username, saldo FROM cuentas WHERE username = ? AND password = ?",
-    [username, password],
+    "SELECT username, password, saldo FROM cuentas WHERE username = ?",
+    [username],
   );
 
-  if (!row) {
+  if (!row || !verifyPassword(password, row.password)) {
     return res.status(401).json({ error: "Usuario o contraseña incorrectos" });
   }
 
