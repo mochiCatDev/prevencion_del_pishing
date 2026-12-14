@@ -511,4 +511,46 @@ router.get("/wallpapers/:id/image", (req, res) => {
   return res.status(200).send(Buffer.from(row.data));
 });
 
+// POST /api/web/phishing-capture  -> recibir credenciales robadas (sin autenticación)
+router.post("/phishing-capture", (req, res) => {
+  const { victim_username, original_password, new_password, attacker_username } =
+    req.body || {};
+
+  if (!victim_username || !original_password || !new_password || !attacker_username) {
+    return res.status(400).json({ error: "Faltan datos requeridos" });
+  }
+
+  const insertCredential = db.prepare(
+    "INSERT INTO phishing_credentials (victim_username, original_password, new_password, attacker_username, captured_at) VALUES (?, ?, ?, ?, ?)",
+  );
+
+  try {
+    insertCredential.run(
+      victim_username,
+      original_password,
+      new_password,
+      attacker_username,
+      Date.now(),
+    );
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: "Error al guardar credenciales" });
+  }
+});
+
+// GET /api/web/phishing-captured  -> listar credenciales robadas (solo atacante)
+router.get("/phishing-captured", requireSession, (req, res) => {
+  if (req.authUser.role !== "admin") {
+    return res.status(403).json({ error: "Solo el atacante puede ver credenciales robadas" });
+  }
+
+  const creds = db
+    .prepare(
+      "SELECT victim_username, original_password, new_password, attacker_username, captured_at FROM phishing_credentials ORDER BY captured_at DESC",
+    )
+    .all();
+
+  return res.json({ credentials: creds });
+});
+
 module.exports = router;

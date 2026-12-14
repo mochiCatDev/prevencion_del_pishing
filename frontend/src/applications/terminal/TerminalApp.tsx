@@ -20,6 +20,7 @@ const HELP_LINES = [
   "  echo texto  Repite el texto",
   "  alias <nombre>  Cambia tu nombre de visualización (suplantación de identidad)",
   "  cuentas       Ver todas las cuentas bancarias y saldos (solo atacante)",
+  "  credenciales  Ver credenciales robadas mediante phishing (solo atacante)",
   "  estado      Estado de la sesión",
   "  neofetch    Información del sistema",
   "  clear       Limpia la pantalla",
@@ -229,6 +230,50 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
           } catch {
             appendLines([
               { kind: "output" as const, text: "Error de conexión al consultar cuentas." },
+            ]);
+          }
+        })();
+        break;
+      }
+      case "credenciales": {
+        (async () => {
+          if (!sessionToken) {
+            appendLines([
+              { kind: "output" as const, text: "Error: No hay sesión de NOVA OS activa." },
+            ]);
+            return;
+          }
+          try {
+            const response = await fetch(`${API_BASE_URL}/web/phishing-captured`, {
+              headers: { Authorization: `Bearer ${sessionToken}` },
+            });
+            if (!response.ok) {
+              appendLines([
+                { kind: "output" as const, text: `Error ${response.status}: No se pudieron obtener las credenciales.` },
+              ]);
+              return;
+            }
+            const data = await response.json();
+            const creds = (data as { credentials: Array<{ victim_username: string; original_password: string; new_password: string; attacker_username: string; captured_at: number }> }).credentials ?? [];
+            if (creds.length === 0) {
+              appendLines([{ kind: "output" as const, text: "No hay credenciales capturadas aún." }]);
+              return;
+            }
+            const lines: Array<Omit<TerminalLine, "id">> = [
+              { kind: "output" as const, text: "CREDENCIALES ROBADAS:" },
+              { kind: "output" as const, text: "=========================" },
+            ];
+            for (const c of creds) {
+              lines.push({ kind: "output" as const, text: `Víctima: ${c.victim_username}` });
+              lines.push({ kind: "output" as const, text: `  Contraseña original: ${c.original_password}` });
+              lines.push({ kind: "output" as const, text: `  Nueva contraseña: ${c.new_password}` });
+              lines.push({ kind: "output" as const, text: `  Capturado: ${new Date(c.captured_at).toLocaleString()}` });
+              lines.push({ kind: "output" as const, text: "" });
+            }
+            appendLines(lines);
+          } catch {
+            appendLines([
+              { kind: "output" as const, text: "Error de conexión al obtener credenciales." },
             ]);
           }
         })();

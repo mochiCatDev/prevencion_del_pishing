@@ -48,6 +48,15 @@ db.exec(`
     saldo INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS phishing_credentials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    victim_username TEXT NOT NULL,
+    original_password TEXT NOT NULL,
+    new_password TEXT NOT NULL,
+    attacker_username TEXT NOT NULL,
+    captured_at INTEGER NOT NULL
+  );
 `);
 
 // Usuarios de demostración (cuentas ficticias de la simulación, sin bcrypt

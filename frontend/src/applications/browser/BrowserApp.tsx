@@ -12,7 +12,6 @@ import {
   faMagnifyingGlass,
   faPlus,
   faRotateRight,
-  faTriangleExclamation,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -24,6 +23,7 @@ import {
   type FormEvent,
 } from "react";
 import { BankPage } from "../banking/BankPage";
+import { PhishingBankApp } from "../phishing-bank/PhishingBankApp";
 import { API_BASE_URL } from "../../services/auth";
 import { WindowChromeContext } from "../../desktop/window-manager/WindowChromeContext";
 import { searchWeb, type WebResult } from "../../services/webSearch";
@@ -176,91 +176,6 @@ function HomePage({ onNavigate }: BrowserPageProps) {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-/**
- * Página que imita al banco (el phishing de la demo).
- * Sin accesos directos a ella: solo se llega por URL exacta (o, en la
- * simulación completa, desde el enlace del correo).
- * El formulario es decorativo: no almacena ni envía nada; al "enviarlo"
- * muestra las señales que delataban el engaño (idea.md §3, etapas 5-8).
- */
-function PhishingPage({ onNavigate }: BrowserPageProps) {
-  const [submitted, setSubmitted] = useState(false);
-
-  if (submitted) {
-    return (
-      <div className="browser-page">
-        <div className="phish-alert">
-          <FontAwesomeIcon icon={faTriangleExclamation} /> Esto era una
-          simulación de phishing
-        </div>
-        <h2>Qué señales delataban el engaño</h2>
-        <ul className="phish-signals">
-          <li>
-            <strong>Dominio parecido:</strong> la dirección era{" "}
-            <code>{PHISHING_URL}</code>, no el banco legítimo (
-            <code>{BANK_URL}</code>).
-          </li>
-          <li>
-            <strong>Urgencia:</strong> mensajes como «verifica ahora o tu
-            cuenta se bloqueará» buscan que actúes sin pensar.
-          </li>
-          <li>
-            <strong>Te pedía tu contraseña</strong> fuera del sitio habitual
-            del banco.
-          </li>
-        </ul>
-        <p className="browser-note">
-          En esta demostración no se guardó nada de lo tecleado. En la vida
-          real, entregar tus datos aquí daría acceso a tu cuenta.
-        </p>
-        <button
-          type="button"
-          className="browser-button"
-          onClick={() => onNavigate(BANK_URL)}
-        >
-          Volver al banco legítimo
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="browser-page">
-      <div className="phish-alert">
-        <FontAwesomeIcon icon={faTriangleExclamation} /> Alerta de seguridad:
-        verifica tu identidad ahora
-      </div>
-      <h2>Verificación de seguridad</h2>
-      <p>
-        Hemos detectado un acceso inusual. Confirma tus datos para no perder
-        el acceso a tu cuenta.
-      </p>
-      <form
-        className="browser-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(true);
-        }}
-      >
-        <label htmlFor="phish-user">Usuario</label>
-        <input id="phish-user" placeholder="tu.usuario" autoComplete="off" required />
-        <label htmlFor="phish-password">Contraseña</label>
-        <input
-          id="phish-password"
-          type="password"
-          placeholder="Contraseña"
-          autoComplete="off"
-          required
-        />
-        <button type="submit" className="browser-button browser-button--danger">
-          Verificar ahora
-        </button>
-      </form>
-      <p className="browser-note">Banco Seguro · Centro de alertas</p>
     </div>
   );
 }
@@ -623,7 +538,7 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
     }
     if (entry === HOME_URL) return <HomePage onNavigate={navigateTab} />;
     if (entry === BANK_URL) return <BankPage />;
-    if (entry === PHISHING_URL) return <PhishingPage onNavigate={navigateTab} />;
+    if (entry === PHISHING_URL) return <PhishingBankApp />;
     if (entry === MAIL_URL) return <MailStubPage />;
     return <NotFoundPage onNavigate={navigateTab} />;
   };
