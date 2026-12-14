@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { Socket } from "socket.io-client";
 import { useEffect, useState, type FormEvent } from "react";
 import type { DesktopRole } from "../../services/auth";
+import { API_BASE_URL } from "../../services/auth";
 import { useToast } from "../../hooks/useToast";
 import "./MailApp.css";
 
@@ -80,6 +81,7 @@ interface MailAppProps {
   username: string;
   desktopRole: DesktopRole;
   socket: Socket | null;
+  sessionToken: string;
 }
 
 /**
@@ -87,7 +89,7 @@ interface MailAppProps {
  * Cuando el atacante envía un mensaje, se emite por Socket.IO y la
  * víctima lo recibe en tiempo real en su bandeja de entrada.
  */
-export function MailApp({ username, desktopRole, socket }: MailAppProps) {
+export function MailApp({ username, desktopRole, socket, sessionToken }: MailAppProps) {
   // El atacante empieza con el correo vacío; la víctima, con ejemplos.
   const [messages, setMessages] = useState<MailMessage[]>(() =>
     desktopRole === "attacker" ? [] : VICTIM_EXAMPLE_MESSAGES,
@@ -102,6 +104,28 @@ export function MailApp({ username, desktopRole, socket }: MailAppProps) {
   const [draftSubject, setDraftSubject] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const { show } = useToast();
+
+  // Cargar correos enviados de este usuario para que no se borren al recargar.
+  useEffect(() => {
+    if (!socket?.connected || !username || !sessionToken) return;
+
+    fetch(`${API_BASE_URL}/web/sent-mails/${encodeURIComponent(username)}`, {
+      headers: {
+        Authorization: `Bearer ${sessionToken}`,
+      },
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        const mails = (data as { mails: MailMessage[] }).mails ?? [];
+        setMessages((prev) => [
+          ...prev.filter((m) => m.folder === "inbox"),
+          ...mails.map((m) => ({ ...m, folder: "sent" as MailFolder })),
+        ]);
+      })
+      .catch(() => {
+        // Si falla, seguimos con lo local.
+      });
+  }, [socket, username, sessionToken]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const visibleMessages = messages.filter((message) => {
@@ -295,7 +319,7 @@ export function MailApp({ username, desktopRole, socket }: MailAppProps) {
               id="mail-to"
               value={draftTo}
               onChange={(event) => setDraftTo(event.target.value)}
-              placeholder="destinatario@nova.local"
+              placeholder="usuario del destinatario (ej. david_perez)"
               autoComplete="off"
             />
             <label htmlFor="mail-subject">Asunto</label>

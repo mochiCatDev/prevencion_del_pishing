@@ -27,6 +27,15 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/web", webRouter);
 
+// Recuperar correos enviados por un usuario (para que no se borren al recargar).
+app.get("/api/web/sent-mails/:from", requireSession, (req, res) => {
+  const from = req.params.from;
+  const misMails = Array.from(sentMails.values()).filter(
+    (m) => m.from === from,
+  );
+  return res.json({ mails: misMails });
+});
+
 // ---------------------------------------------------------------------------
 // Socket.IO: comunicación en tiempo real entre los dos escritorios.
 // El backend es la fuente de verdad: valida acciones y emite eventos.
@@ -43,6 +52,10 @@ const io = new Server(server, {
 // Mapa de sesiones activas por socket y por username.
 const sessions = new Map(); // socket.id -> { username, role, desktopRole, token }
 const userSockets = new Map(); // username -> socket.id
+
+// Correos enviados por el atacante (memoria temporal, se pierde al reiniciar el servidor).
+// Cada entrada: { id, from, to, subject, body, time, readBy }
+const sentMails = new Map();
 
 // Middleware de autenticación para sockets: valida el token enviado por el cliente.
 io.use((socket, next) => {
@@ -108,22 +121,49 @@ io.on("connection", (socket) => {
   // Evento de correo: se entrega SOLO al socket del destinatario.
   // El backend es la fuente de verdad y valida a quién va dirigido cada mensaje.
   socket.on("simulation:event", (data) => {
+    console.log("[Backend] simulation:event recibido:", JSON.stringify(data));
+
     if (data.event === "mail:received") {
-      const targetSocketId = userSockets.get(data.to);
+      // Guardar el correo enviado (para que no se borre al recargar el remitente).
+      const mailRecord = {
+        id: `mail-${Date.now()}`,
+        from: user.username,
+        to: data.to,
+        subject: data.subject,
+        body: data.body,
+        time: new Date().toISOString(),
+        readBy: [],
+      };
+      sentMails.set(mailRecord.id, mailRecord);
+
+      // Buscar el socket del destinatario por username exacto o por correo.
+      let targetSocketId = userSockets.get(data.to);
+      if (!targetSocketId) {
+        // Intento por parte antes del @ del correo (ej. "david@nova.local" -> "david")
+        const maybeUser = String(data.to).split("@")[0];
+        targetSocketId = userSockets.get(maybeUser);
+      }
+
       if (targetSocketId) {
         io.to(targetSocketId).emit("mail:received", {
+          id: mailRecord.id,
           from: user.username,
           to: data.to,
           subject: data.subject,
           body: data.body,
-          time: new Date().toISOString(),
+          time: mailRecord.time,
         });
+        console.log(`[Backend] correo entregado a ${data.to} (socket ${targetSocketId})`);
+      } else {
+        console.log(`[Backend] destinatario no conectado: ${data.to}`);
       }
+
       // Confirmar al remitente que el mensaje fue aceptado para entrega.
       socket.emit("mail:sent", {
+        id: mailRecord.id,
         to: data.to,
         subject: data.subject,
-        at: new Date().toISOString(),
+        at: mailRecord.time,
       });
       return;
     }

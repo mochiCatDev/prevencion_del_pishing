@@ -329,6 +329,7 @@ export function Desktop({
                 username={username}
                 desktopRole={desktopRole}
                 socket={getSocket()}
+                sessionToken={sessionToken}
               />
             ),
             control: (
