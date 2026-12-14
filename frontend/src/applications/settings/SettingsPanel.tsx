@@ -1,5 +1,9 @@
-import { faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
+import {
+  faRightFromBracket,
+  faUpload,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useState, type ChangeEvent } from "react";
 import "./SettingsPanel.css";
 
 /** Fondo de pantalla seleccionable en Ajustes. */
@@ -19,6 +23,9 @@ interface SettingsPanelProps {
   /** Etiqueta secundaria del usuario, p. ej. "Administrador · Atacante". */
   userMeta: string;
   onLogout: () => void;
+  /** Solo el atacante puede subir fondos nuevos al servidor. */
+  canUpload?: boolean;
+  onUploadWallpaper?: (file: File) => Promise<void>;
 }
 
 /**
@@ -33,7 +40,35 @@ export function SettingsPanel({
   userName,
   userMeta,
   onLogout,
+  canUpload = false,
+  onUploadWallpaper,
 }: SettingsPanelProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+
+  const handleUploadChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !onUploadWallpaper) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+    setUploadSuccess(null);
+    try {
+      await onUploadWallpaper(file);
+      setUploadSuccess("Fondo subido y aplicado.");
+    } catch (uploadFailure) {
+      setUploadError(
+        uploadFailure instanceof Error
+          ? uploadFailure.message
+          : "No se pudo subir el fondo.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <div className="settings-content">
       <div className="settings-layout">
@@ -58,6 +93,35 @@ export function SettingsPanel({
               Fondos de pantalla
             </button>
           </nav>
+
+          {canUpload && onUploadWallpaper && (
+            <div className="settings-upload">
+              <label
+                className={`settings-upload__button${isUploading ? " is-disabled" : ""}`}
+              >
+                <FontAwesomeIcon icon={faUpload} />
+                <span>{isUploading ? "Subiendo…" : "Subir fondo"}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                  onChange={handleUploadChange}
+                  disabled={isUploading}
+                  aria-label="Subir una imagen nueva como fondo de pantalla"
+                  hidden
+                />
+              </label>
+              {uploadError && (
+                <p className="settings-upload__error" role="alert">
+                  {uploadError}
+                </p>
+              )}
+              {uploadSuccess && (
+                <p className="settings-upload__success" role="status">
+                  {uploadSuccess}
+                </p>
+              )}
+            </div>
+          )}
 
           <button
             type="button"

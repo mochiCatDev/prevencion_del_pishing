@@ -84,6 +84,7 @@ export default function App() {
         username={currentUser.username}
         accountRole={currentUser.role}
         desktopRole={currentUser.desktopRole}
+        sessionToken={sessionToken ?? ""}
         onLogout={handleLogout}
       />
     );

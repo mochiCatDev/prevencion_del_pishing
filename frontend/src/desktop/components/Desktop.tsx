@@ -16,6 +16,11 @@ import {
   type WallpaperOption,
 } from "../../applications/settings/SettingsPanel";
 import type { AccountRole, DesktopRole } from "../../services/auth";
+import {
+  listUploadedWallpapers,
+  uploadWallpaper,
+  type UploadedWallpaper,
+} from "../../services/wallpapers";
 import { useWindowManager } from "../window-manager/useWindowManager";
 import { WindowManager } from "../window-manager/WindowManager";
 import { Dock, type DockItem } from "./Dock";
@@ -61,7 +66,9 @@ function getInitialWallpaperId(): string {
     const savedId = window.localStorage.getItem(WALLPAPER_STORAGE_KEY);
     const isValid =
       savedId !== null &&
-      WALLPAPERS.some((wallpaper) => wallpaper.id === savedId);
+      (WALLPAPERS.some((wallpaper) => wallpaper.id === savedId) ||
+        // Los subidos se validan al cargar la lista; se acepta el id guardado.
+        savedId.startsWith("uploaded-"));
     return isValid ? savedId : WALLPAPERS[0].id;
   } catch {
     // localStorage puede no estar disponible (p. ej. modo privado).
@@ -79,10 +86,17 @@ interface DesktopProps {
   username: string;
   accountRole: AccountRole;
   desktopRole: DesktopRole;
+  sessionToken: string;
   onLogout: () => void;
 }
 
-export function Desktop({ username, accountRole, desktopRole, onLogout }: DesktopProps) {
+export function Desktop({
+  username,
+  accountRole,
+  desktopRole,
+  sessionToken,
+  onLogout,
+}: DesktopProps) {
   const {
     windows,
     openWindow,
@@ -97,6 +111,35 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
   const [selectedWallpaperId, setSelectedWallpaperId] = useState(
     getInitialWallpaperId,
   );
+  const [uploadedWallpapers, setUploadedWallpapers] = useState<
+    UploadedWallpaper[]
+  >([]);
+
+  // Carga los fondos guardados en el backend (los subidos por el atacante).
+  useEffect(() => {
+    if (!sessionToken) return;
+    let cancelled = false;
+
+    listUploadedWallpapers(sessionToken)
+      .then((items) => {
+        if (!cancelled) setUploadedWallpapers(items);
+      })
+      .catch(() => {
+        // Sin lista del servidor, la selección local sigue funcionando.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionToken]);
+
+  const allWallpapers = [...WALLPAPERS, ...uploadedWallpapers];
+
+  const handleUploadWallpaper = async (file: File) => {
+    const uploaded = await uploadWallpaper(sessionToken, file);
+    setUploadedWallpapers((previous) => [...previous, uploaded]);
+    setSelectedWallpaperId(uploaded.id);
+  };
 
   // Guarda la preferencia cada vez que cambia el fondo seleccionado.
   useEffect(() => {
@@ -108,8 +151,8 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
   }, [selectedWallpaperId]);
 
   const selectedWallpaper =
-    WALLPAPERS.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
-    WALLPAPERS[0];
+    allWallpapers.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
+    allWallpapers[0];
 
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
   // Tienen ventana: Ajustes, Bicho Browser, Correo y, solo atacante,
@@ -168,9 +211,11 @@ export function Desktop({ username, accountRole, desktopRole, onLogout }: Deskto
           contentByAppId={{
             settings: (
               <SettingsPanel
-                wallpapers={WALLPAPERS}
+                wallpapers={allWallpapers}
                 selectedId={selectedWallpaperId}
                 onSelect={setSelectedWallpaperId}
+                canUpload={desktopRole === "attacker"}
+                onUploadWallpaper={handleUploadWallpaper}
                 userName={username}
                 userMeta={`${accountRole === "admin" ? "Administrador" : "Usuario"} · ${
                   desktopRole === "attacker" ? "Atacante" : "Víctima"

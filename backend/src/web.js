@@ -6,6 +6,8 @@
 // nunca descarga URLs arbitrarias escritas por el cliente.
 
 const express = require("express");
+const { requireSession } = require("./auth");
+const db = require("./db");
 
 const router = express.Router();
 
@@ -373,6 +375,121 @@ router.get("/proxy", async (req, res) => {
       .status(502)
       .json({ error: "No se pudo cargar la página en vista compatible" });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Fondos subidos por el atacante: se guardan como BLOB en SQLite y se
+// sirven en /api/web/wallpapers/:id/image. Solo la sesión atacante sube;
+// la víctima solo puede listar/seleccionar los ya guardados.
+// ---------------------------------------------------------------------------
+
+const ALLOWED_WALLPAPER_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const WALLPAPER_MAX_BYTES = 5 * 1024 * 1024;
+
+const insertWallpaper = db.prepare(
+  "INSERT INTO wallpapers (name, mime, data, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+);
+const listWallpapers = db.prepare(
+  "SELECT id, name, mime, created_at FROM wallpapers ORDER BY id ASC",
+);
+const findWallpaper = db.prepare(
+  "SELECT id, name, mime, data FROM wallpapers WHERE id = ?",
+);
+
+function toUploadedWallpaper(row) {
+  return {
+    id: `uploaded-${row.id}`,
+    label: row.name,
+    url: `/api/web/wallpapers/${row.id}/image`,
+    mime: row.mime,
+  };
+}
+
+// GET /api/web/wallpapers  -> lista los fondos guardados
+router.get("/wallpapers", requireSession, (req, res) => {
+  const wallpapers = listWallpapers.all().map(toUploadedWallpaper);
+  return res.json({ wallpapers });
+});
+
+// POST /api/web/wallpapers  -> sube un fondo (solo atacante)
+// Cuerpo: binario de la imagen. Cabeceras: Authorization, Content-Type y
+// X-File-Name con el nombre original del archivo.
+router.post(
+  "/wallpapers",
+  requireSession,
+  express.raw({ type: () => true, limit: "5mb" }),
+  (req, res) => {
+    if (req.authUser.desktopRole !== "attacker") {
+      return res
+        .status(403)
+        .json({ error: "Solo el atacante puede subir fondos" });
+    }
+
+    const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const mime = (req.get("content-type") || "").split(";")[0].trim().toLowerCase();
+
+    if (data.length === 0) {
+      return res.status(400).json({ error: "No llegó ninguna imagen" });
+    }
+    if (!ALLOWED_WALLPAPER_MIMES.has(mime)) {
+      return res
+        .status(400)
+        .json({ error: "Formato no permitido. Usa JPG, PNG, WebP, GIF o AVIF." });
+    }
+    if (data.length > WALLPAPER_MAX_BYTES) {
+      return res.status(413).json({ error: "La imagen supera los 5 MB" });
+    }
+
+    let rawName = "Fondo subido";
+    try {
+      const headerName = req.get("x-file-name") || "";
+      const decoded = decodeURIComponent(headerName)
+        .split(/[\\/]/)
+        .pop()
+        ?.replace(/\.[^.]+$/, "")
+        .trim();
+      if (decoded) rawName = decoded.slice(0, 80);
+    } catch {
+      // Nombre no decodificable: se usa el genérico.
+    }
+
+    const result = insertWallpaper.run(
+      rawName,
+      mime,
+      data,
+      req.authUser.username,
+      Date.now(),
+    );
+
+    return res.status(201).json({
+      wallpaper: toUploadedWallpaper({
+        id: result.lastInsertRowid,
+        name: rawName,
+        mime,
+      }),
+    });
+  },
+);
+
+// GET /api/web/wallpapers/:id/image  -> binario guardado en la DB
+router.get("/wallpapers/:id/image", (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const row = Number.isInteger(id) ? findWallpaper.get(id) : undefined;
+  if (!row) {
+    return res.status(404).json({ error: "Fondo no encontrado" });
+  }
+
+  res.set({
+    "Content-Type": row.mime,
+    "Cache-Control": "public, max-age=3600",
+  });
+  return res.status(200).send(Buffer.from(row.data));
 });
 
 module.exports = router;

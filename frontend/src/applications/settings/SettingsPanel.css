@@ -176,3 +176,46 @@
 .wallpaper-option.is-selected .wallpaper-option__label {
   color: #e6edf3;
 }
+
+/* ---------- Subir fondo (solo atacante) ---------- */
+
+.settings-upload {
+  margin-top: 14px;
+}
+
+.settings-upload__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  color: #9fd0ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-upload__button:hover {
+  background: rgba(77, 163, 255, 0.12);
+}
+
+.settings-upload__button.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-upload__error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #ffb4ae;
+}
+
+.settings-upload__success {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #7fe0b2;
+}

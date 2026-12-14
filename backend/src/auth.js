@@ -84,23 +84,26 @@ router.post("/login", (req, res) => {
   });
 });
 
-// GET /api/auth/me  -> valida la sesión guardada en el navegador
-router.get("/me", (req, res) => {
+// Middleware reutilizable: exige sesión válida y deja req.authUser.
+function requireSession(req, res, next) {
   const session = getValidSession(req);
   if (!session) {
     return res.status(401).json({ error: "Sesión no válida" });
   }
-  return res.json({ user: session.user });
+  req.sessionToken = session.token;
+  req.authUser = session.user;
+  return next();
+}
+
+// GET /api/auth/me  -> valida la sesión guardada en el navegador
+router.get("/me", requireSession, (req, res) => {
+  return res.json({ user: req.authUser });
 });
 
 // POST /api/auth/logout  -> invalida el token en el servidor
-router.post("/logout", (req, res) => {
-  const session = getValidSession(req);
-  if (!session) {
-    return res.status(401).json({ error: "Sesión no válida" });
-  }
-  deleteSession.run(session.token);
+router.post("/logout", requireSession, (req, res) => {
+  deleteSession.run(req.sessionToken);
   return res.json({ ok: true });
 });
 
-module.exports = router;
+module.exports = { router, requireSession };
