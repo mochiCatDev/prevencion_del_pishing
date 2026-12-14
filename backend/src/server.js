@@ -9,6 +9,7 @@ const { Server } = require("socket.io");
 const { router: authRouter, requireSession, validateSocketToken } = require("./auth");
 const webRouter = require("./web");
 const bancoRouter = require("./banco");
+const db = require("./db");
 
 const app = express();
 const server = http.createServer(app);
@@ -120,7 +121,8 @@ io.on("connection", (socket) => {
     });
   });
 
-  // Evento de correo: se entrega SOLO al socket del destinatario.
+  // Evento de correo: se entrega SOLO al socket del destinatario y se guarda
+  // en la base de datos para que persista aunque el destinatario no esté conectado.
   // El backend es la fuente de verdad y valida a quién va dirigido cada mensaje.
   socket.on("simulation:event", (data) => {
     console.log("[Backend] simulation:event recibido:", JSON.stringify(data));
@@ -130,17 +132,14 @@ io.on("connection", (socket) => {
       // permite demostrar suplantación de identidad en la clase.
       const from = String(data.from || user.username);
 
-      // Guardar el correo enviado (para que no se borre al recargar el remitente).
-      const mailRecord = {
-        id: `mail-${Date.now()}`,
-        from,
-        to: data.to,
-        subject: data.subject,
-        body: data.body,
-        time: new Date().toISOString(),
-        readBy: [],
-      };
-      sentMails.set(mailRecord.id, mailRecord);
+      // Guardar el correo en la base de datos (persiste aunque el destinatario no esté conectado).
+      try {
+        db.prepare(
+          "INSERT INTO emails (from_username, to_username, subject, body, is_read, is_new, created_at) VALUES (?, ?, ?, ?, 0, 1, ?)",
+        ).run(from, data.to, data.subject, data.body, Date.now());
+      } catch {
+        console.log("[Backend] error guardando correo en base de datos");
+      }
 
       // Buscar el socket del destinatario por username exacto o por correo.
       let targetSocketId = userSockets.get(data.to);
@@ -152,25 +151,24 @@ io.on("connection", (socket) => {
 
       if (targetSocketId) {
         io.to(targetSocketId).emit("mail:received", {
-          id: mailRecord.id,
+          id: `mail-${Date.now()}`,
           from,
           to: data.to,
           subject: data.subject,
           body: data.body,
-          time: mailRecord.time,
+          time: new Date().toISOString(),
         });
         console.log(`[Backend] correo entregado a ${data.to} (socket ${targetSocketId})`);
       } else {
-        console.log(`[Backend] destinatario no conectado: ${data.to}`);
+        console.log(`[Backend] correo guardado, destinatario no conectado: ${data.to}`);
       }
 
       // Confirmar al remitente que el mensaje fue aceptado para entrega.
       socket.emit("mail:sent", {
-        id: mailRecord.id,
         from,
         to: data.to,
         subject: data.subject,
-        at: mailRecord.time,
+        at: new Date().toISOString(),
       });
       return;
     }

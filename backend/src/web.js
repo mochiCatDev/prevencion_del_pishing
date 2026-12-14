@@ -553,4 +553,41 @@ router.get("/phishing-captured", requireSession, (req, res) => {
   return res.json({ credentials: creds });
 });
 
+// GET /api/web/emails  -> obtener correos de un usuario autenticado
+router.get("/emails", requireSession, (req, res) => {
+  const rows = db
+    .prepare(
+      "SELECT id, from_username, subject, body, is_read, is_new, created_at FROM emails WHERE to_username = ? ORDER BY created_at DESC",
+    )
+    .all(req.authUser.username);
+
+  return res.json({ emails: rows });
+});
+
+// POST /api/web/emails  -> guardar un correo recibido (llamado desde Socket.IO)
+router.post("/emails", requireSession, (req, res) => {
+  const { from_username, subject, body } = req.body || {};
+  const to_username = req.authUser.username;
+
+  if (!from_username || !subject || !body) {
+    return res.status(400).json({ error: "Faltan datos requeridos" });
+  }
+
+  try {
+    db.prepare(
+      "INSERT INTO emails (from_username, to_username, subject, body, is_read, is_new, created_at) VALUES (?, ?, ?, ?, 0, 1, ?)",
+    ).run(from_username, to_username, subject, body, Date.now());
+    return res.json({ ok: true });
+  } catch {
+    return res.status(500).json({ error: "Error al guardar correo" });
+  }
+});
+
+// PUT /api/web/emails/:id/read  -> marcar un correo como leído
+router.put("/emails/:id/read", requireSession, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  db.prepare("UPDATE emails SET is_read = 1, is_new = 0 WHERE id = ?").run(id);
+  return res.json({ ok: true });
+});
+
 module.exports = router;

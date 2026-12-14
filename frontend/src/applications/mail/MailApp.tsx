@@ -24,6 +24,12 @@ interface MailMessage {
   body: string;
   time: string;
   unread: boolean;
+  /** Si es true, el correo llegó por primera vez y aún no se ha visto. */
+  isNew?: boolean;
+  /** Campos del servidor SQLite (opcionales, se usan al mapear). */
+  created_at?: number;
+  is_read?: number;
+  is_new?: number;
 }
 
 // Buzón de ejemplo de la víctima.
@@ -107,10 +113,49 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
   const [draftBody, setDraftBody] = useState("");
   const { show } = useToast();
 
-  // Cargar correos enviados de este usuario para que no se borren al recargar.
+  // Cargar correos recibidos y enviados desde el backend para que no se borren al recargar.
   useEffect(() => {
     if (!socket?.connected || !username || !sessionToken) return;
 
+    const loadEmails = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/web/emails`, {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const serverMails = (data as { emails: MailMessage[] }).emails ?? [];
+
+        // Mapear correos del servidor al formato local
+        const mapped = serverMails.map((m) => ({
+          id: `server-${m.id}`,
+          folder: "inbox" as MailFolder,
+          from: m.from,
+          to: m.to,
+          subject: m.subject,
+          body: m.body,
+          time: m.created_at
+            ? new Date(m.created_at).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "",
+          unread: m.is_read === 0,
+          isNew: m.is_new === 1,
+        }));
+
+        setMessages((prev) => [
+          ...prev.filter((m) => m.folder === "sent"),
+          ...mapped,
+        ]);
+      } catch {
+        // Si falla, seguimos con lo local.
+      }
+    };
+
+    loadEmails();
+
+    // También cargar correos enviados
     fetch(`${API_BASE_URL}/web/sent-mails/${encodeURIComponent(username)}`, {
       headers: {
         Authorization: `Bearer ${sessionToken}`,
@@ -207,17 +252,18 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
       body: string;
       time: string;
     }) => {
-      // Solo mostramos si va dirigido a este usuario (por simplicidad, cualquier correo entrante)
-      const receivedMessage: MailMessage = {
-        id: `received-${Date.now()}`,
-        folder: "inbox",
-        from: data.from,
-        to: data.to,
-        subject: data.subject,
-        body: data.body,
-        time: data.time,
-        unread: true,
-      };
+    // Solo mostramos si va dirigido a este usuario (por simplicidad, cualquier correo entrante)
+    const receivedMessage: MailMessage = {
+      id: `received-${Date.now()}`,
+      folder: "inbox",
+      from: data.from,
+      to: data.to,
+      subject: data.subject,
+      body: data.body,
+      time: data.time,
+      unread: true,
+      isNew: true,
+    };
 
       setMessages((previous) => [receivedMessage, ...previous]);
       setSelectedId(receivedMessage.id);
@@ -299,7 +345,12 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
               </span>
               <span className="mail-item__texts">
                 <span className="mail-item__from">{message.from}</span>
-                <span className="mail-item__subject">{message.subject}</span>
+                <span className={`mail-item__subject${message.isNew ? " is-new" : ""}`}>
+                  {message.subject}
+                  {message.isNew && (
+                    <span className="mail-item__new-badge" />
+                  )}
+                </span>
                 <span className="mail-item__snippet">{getSnippet(message)}</span>
               </span>
               <span className="mail-item__time">{message.time}</span>

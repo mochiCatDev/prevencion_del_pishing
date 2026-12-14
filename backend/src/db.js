@@ -57,6 +57,17 @@ db.exec(`
     attacker_username TEXT NOT NULL,
     captured_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS emails (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_username TEXT NOT NULL,
+    to_username TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    is_new INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
 `);
 
 // Usuarios de demostración (cuentas ficticias de la simulación, sin bcrypt
