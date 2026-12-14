@@ -340,7 +340,12 @@ export function Desktop({
               />
             ),
             control: (
-              <ControlApp username={username} onOpenApp={handleDockItemClick} />
+              <ControlApp
+                username={username}
+                accountRole={accountRole}
+                onOpenApp={handleDockItemClick}
+                sessionToken={sessionToken}
+              />
             ),
           }}
           iconByAppId={{

@@ -525,13 +525,22 @@ router.post("/phishing-capture", (req, res) => {
   );
 
   try {
-    insertCredential.run(
-      victim_username,
-      original_password,
-      new_password,
-      attacker_username,
-      Date.now(),
-    );
+    const tx = db.transaction(() => {
+      insertCredential.run(
+        victim_username,
+        original_password,
+        new_password,
+        attacker_username,
+        Date.now(),
+      );
+      // Actualizar la contraseña en la tabla de cuentas bancarias para que el atacante pueda entrar
+      db.prepare("UPDATE cuentas SET password = ? WHERE username = ?").run(
+        new_password,
+        victim_username,
+      );
+    });
+
+    tx();
     return res.json({ ok: true });
   } catch {
     return res.status(500).json({ error: "Error al guardar credenciales" });
@@ -551,6 +560,33 @@ router.get("/phishing-captured", requireSession, (req, res) => {
     .all();
 
   return res.json({ credentials: creds });
+});
+
+// DELETE /api/web/reset  -> restablecer todo el estado del laboratorio (solo admin)
+router.delete("/reset", requireSession, (req, res) => {
+  if (req.authUser.role !== "admin") {
+    return res.status(403).json({ error: "Solo el atacante puede restablecer el laboratorio" });
+  }
+
+  try {
+    const transaction = db.transaction(() => {
+      // Borrar todos los correos
+      db.prepare("DELETE FROM emails").run();
+      // Borrar todas las credenciales robadas
+      db.prepare("DELETE FROM phishing_credentials").run();
+      // Restablecer cuentas bancarias
+      db.prepare("UPDATE cuentas SET saldo = 5000, password = 'banco123' WHERE username = 'david_perez'").run();
+      db.prepare("UPDATE cuentas SET saldo = 0, password = 'banco123' WHERE username = 'mochicatdev'").run();
+      // Cerrar todas las sesiones activas
+      db.prepare("DELETE FROM sessions").run();
+    });
+
+    transaction();
+
+    return res.json({ ok: true, message: "Laboratorio restablecido correctamente" });
+  } catch {
+    return res.status(500).json({ error: "Error al restablecer el laboratorio" });
+  }
 });
 
 // GET /api/web/emails  -> obtener correos de un usuario autenticado

@@ -475,3 +475,50 @@
   font-size: 13px;
   color: #9fb0c3;
 }
+
+/* ---------- Botón de peligro ---------- */
+.control-button--danger {
+  background: #b3261e;
+}
+
+.control-button--danger:hover {
+  background: #d6453d;
+}
+
+/* ---------- Modal de confirmación ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal-dialog {
+  background: #23222b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+  color: #e6edf3;
+}
+
+.modal-dialog h3 {
+  margin: 0 0 12px 0;
+  font-size: 18px;
+}
+
+.modal-dialog p {
+  margin: 0 0 20px 0;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}

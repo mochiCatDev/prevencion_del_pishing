@@ -15,6 +15,7 @@ import {
   faShieldHalved,
   faTerminal,
   faTriangleExclamation,
+  faTrash,
   faUserSecret,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -23,6 +24,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { API_BASE_URL } from "../../services/auth";
 import "./ControlApp.css";
 
 type SimulationPhase = "idle" | "running" | "finished";
@@ -247,8 +249,12 @@ function PresentationSlides({
 
 interface ControlAppProps {
   username: string;
+  /** Rol del usuario actual (para mostrar/ocultar botones de administrador). */
+  accountRole: "admin" | "user";
   /** Abre/enfoca otra app del escritorio desde los accesos rápidos. */
   onOpenApp: (appId: string) => void;
+  /** Token de sesión de NOVA OS para autenticar contra el backend. */
+  sessionToken: string;
 }
 
 /**
@@ -256,7 +262,12 @@ interface ControlAppProps {
  * Fase local: estado, etapas y eventos se gestionan en memoria hasta que
  * exista la sincronización en tiempo real con Socket.IO.
  */
-function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
+function SimulationControlPanel({
+  username,
+  accountRole,
+  onOpenApp,
+  sessionToken,
+}: ControlAppProps) {
   const [phase, setPhase] = useState<SimulationPhase>("idle");
   const [stageIndex, setStageIndex] = useState(0);
   const [events, setEvents] = useState<SimulationEvent[]>([
@@ -270,7 +281,24 @@ function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
       text: "Panel de control cargado",
     },
   ]);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const nextEventIdRef = useRef(2);
+
+  const handleResetAll = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/web/reset`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
+      if (!response.ok) throw new Error("Error al restablecer");
+      setPhase("idle");
+      setStageIndex(0);
+      setEvents([]);
+      setIsResetModalOpen(false);
+    } catch {
+      // Silenciosamente ignorar errores de red
+    }
+  };
 
   const addEvent = (text: string) => {
     const event: SimulationEvent = {
@@ -320,6 +348,15 @@ function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
         <span className={`control-status control-status--${phase}`}>
           {PHASE_LABELS[phase]}
         </span>
+        {accountRole === "admin" && (
+          <button
+            type="button"
+            className="control-button control-button--ghost"
+            onClick={() => setIsResetModalOpen(true)}
+          >
+            <FontAwesomeIcon icon={faTrash} /> Reiniciar todo
+          </button>
+        )}
       </header>
 
       <div className="control-app__actions">
@@ -450,6 +487,34 @@ function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
           </p>
         </section>
       </div>
+      {isResetModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-dialog">
+            <h3>¿Restablecer todo?</h3>
+            <p>
+              Esto borrará todos los correos, las credenciales robadas y
+              restablecerá las cuentas bancarias y sesiones. Esta acción no se
+              puede deshacer.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="control-button control-button--ghost"
+                onClick={() => setIsResetModalOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="control-button control-button--danger"
+                onClick={handleResetAll}
+              >
+                Restablecer todo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -459,7 +524,12 @@ function SimulationControlPanel({ username, onOpenApp }: ControlAppProps) {
  * «Presentación» (diapositivas para explicar la clase) y «Control»
  * (administrar la simulación). Por defecto abre en Presentación.
  */
-export function ControlApp({ username, onOpenApp }: ControlAppProps) {
+export function ControlApp({
+  username,
+  accountRole,
+  onOpenApp,
+  sessionToken,
+}: ControlAppProps) {
   const [mode, setMode] = useState<"slides" | "control">("slides");
 
   return (
@@ -486,7 +556,12 @@ export function ControlApp({ username, onOpenApp }: ControlAppProps) {
         {mode === "slides" ? (
           <PresentationSlides onOpenApp={onOpenApp} />
         ) : (
-          <SimulationControlPanel username={username} onOpenApp={onOpenApp} />
+          <SimulationControlPanel
+            username={username}
+            accountRole={accountRole}
+            onOpenApp={onOpenApp}
+            sessionToken={sessionToken}
+          />
         )}
       </div>
     </div>
