@@ -78,15 +78,12 @@
 }
 
 .auth-profile__avatar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  display: block;
+  width: 56px;
+  height: 56px;
   margin-bottom: 6px;
   border-radius: 50%;
-  background: rgba(77, 163, 255, 0.25);
-  font-size: 18px;
-  font-weight: 700;
+  object-fit: cover;
 }
 
 .auth-profile__name {

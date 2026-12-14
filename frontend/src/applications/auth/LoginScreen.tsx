@@ -9,8 +9,18 @@ import "./LoginScreen.css";
 // Perfiles visibles en la pantalla de inicio (sin contraseñas: esas solo
 // las conoce el backend).
 const PROFILES = [
-  { username: "mochicatdev", roleLabel: "Administrador", isAdmin: true },
-  { username: "david_perez", roleLabel: "Usuario", isAdmin: false },
+  {
+    username: "mochicatdev",
+    roleLabel: "Administrador",
+    isAdmin: true,
+    avatar: "/perfiles/mochicatdev.png",
+  },
+  {
+    username: "david_perez",
+    roleLabel: "Usuario",
+    isAdmin: false,
+    avatar: "/perfiles/david_perez.png",
+  },
 ] as const;
 
 interface LoginScreenProps {
@@ -76,9 +86,13 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 onClick={() => handleProfileSelect(profile.username)}
                 aria-pressed={isSelected}
               >
-                <span className="auth-profile__avatar" aria-hidden="true">
-                  {profile.username.charAt(0).toUpperCase()}
-                </span>
+                <img
+                  className="auth-profile__avatar"
+                  src={profile.avatar}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                />
                 <span className="auth-profile__name">{profile.username}</span>
                 <span className="auth-profile__role">{profile.roleLabel}</span>
               </button>
