@@ -323,7 +323,13 @@ export function Desktop({
                 onCloseWindow={() => closeWindow("terminal")}
               />
             ),
-            mail: <MailApp username={username} desktopRole={desktopRole} />,
+            mail: (
+              <MailApp
+                username={username}
+                desktopRole={desktopRole}
+                socket={getSocket()}
+              />
+            ),
             control: (
               <ControlApp username={username} onOpenApp={handleDockItemClick} />
             ),

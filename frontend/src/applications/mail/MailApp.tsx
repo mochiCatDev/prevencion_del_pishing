@@ -6,8 +6,10 @@ import {
   faReply,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState, type FormEvent } from "react";
+import type { Socket } from "socket.io-client";
+import { useEffect, useState, type FormEvent } from "react";
 import type { DesktopRole } from "../../services/auth";
+import { useToast } from "../../hooks/useToast";
 import "./MailApp.css";
 
 type MailFolder = "inbox" | "sent";
@@ -106,14 +108,15 @@ function getSnippet(message: MailMessage): string {
 interface MailAppProps {
   username: string;
   desktopRole: DesktopRole;
+  socket: Socket | null;
 }
 
 /**
- * App de correo de NOVA OS — fase visual (sin backend todavía).
- * Los mensajes son de demostración y «Enviar» solo guarda una copia
- * local en Enviados; la sincronización real llegará con el backend.
+ * App de correo de NOVA OS.
+ * Cuando el atacante envía un mensaje, se emite por Socket.IO y la
+ * víctima lo recibe en tiempo real en su bandeja de entrada.
  */
-export function MailApp({ username, desktopRole }: MailAppProps) {
+export function MailApp({ username, desktopRole, socket }: MailAppProps) {
   // El atacante empieza con el correo vacío; la víctima, con ejemplos.
   const [messages, setMessages] = useState<MailMessage[]>(() =>
     desktopRole === "attacker" ? [] : VICTIM_EXAMPLE_MESSAGES,
@@ -127,6 +130,7 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
   const [draftTo, setDraftTo] = useState("");
   const [draftSubject, setDraftSubject] = useState("");
   const [draftBody, setDraftBody] = useState("");
+  const { show } = useToast();
 
   const normalizedQuery = query.trim().toLowerCase();
   const visibleMessages = messages.filter((message) => {
@@ -181,7 +185,60 @@ export function MailApp({ username, desktopRole }: MailAppProps) {
     setDraftTo("");
     setDraftSubject("");
     setDraftBody("");
+
+    // Emitir evento de tiempo real para que la víctima lo reciba
+    if (socket?.connected) {
+      socket.emit("simulation:event", {
+        event: "mail:received",
+        from: `${username} (tú)`,
+        to: newMessage.to,
+        subject: newMessage.subject,
+        body: newMessage.body,
+        time: newMessage.time,
+      });
+    }
   };
+
+  // Escuchar eventos de correo entrante en tiempo real
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleMailReceived = (data: {
+      from: string;
+      to: string;
+      subject: string;
+      body: string;
+      time: string;
+    }) => {
+      // Solo mostramos si va dirigido a este usuario (por simplicidad, cualquier correo entrante)
+      const receivedMessage: MailMessage = {
+        id: `received-${Date.now()}`,
+        folder: "inbox",
+        from: data.from,
+        to: data.to,
+        subject: data.subject,
+        body: data.body,
+        time: data.time,
+        unread: true,
+      };
+
+      setMessages((previous) => [receivedMessage, ...previous]);
+      setSelectedId(receivedMessage.id);
+      setFolder("inbox");
+
+      // Mostrar notificación tipo toast
+      show(
+        `Nuevo correo de ${data.from}: ${data.subject}`,
+        "alert",
+      );
+    };
+
+    socket.on("mail:received", handleMailReceived);
+
+    return () => {
+      socket.off("mail:received", handleMailReceived);
+    };
+  }, [socket, show]);
 
   return (
     <div className="mail-app">
