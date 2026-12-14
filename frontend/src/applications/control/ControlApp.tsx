@@ -20,6 +20,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -281,8 +282,14 @@ function SimulationControlPanel({
       text: "Panel de control cargado",
     },
   ]);
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const nextEventIdRef = useRef(2);
+  const [stolenCredentials, setStolenCredentials] = useState<{
+    victim_username: string;
+    original_password: string;
+    new_password: string;
+    attacker_username: string;
+    captured_at: number;
+  }[]>([]);
 
   const handleResetAll = async () => {
     try {
@@ -332,10 +339,44 @@ function SimulationControlPanel({
     addEvent("Simulación finalizada");
   };
 
+  const handleResetAll = async () => {
+    setIsResetModalOpen(false);
+    try {
+      const response = await fetch(`${API_BASE_URL}/web/reset`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
+      if (response.ok) {
+        setPhase("idle");
+        setStageIndex(0);
+        setEvents([]);
+        setStolenCredentials([]);
+      } else {
+        setErrorReset("Error al restablecer el laboratorio");
+      }
+    } catch {
+      setErrorReset("Error de conexión al restablecer");
+    }
+  };
+
   const handleReset = () => {
-    setPhase("idle");
-    setStageIndex(0);
-    addEvent("Simulación reiniciada");
+    setIsResetModalOpen(true);
+  };
+
+  const loadStolenCredentials = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/web/phishing-captured`, {
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setStolenCredentials(data.credentials || []);
+      } else {
+        setCredentialsError("Error al cargar credenciales");
+      }
+    } catch {
+      setCredentialsError("Error de conexión al cargar credenciales");
+    }
   };
 
   return (

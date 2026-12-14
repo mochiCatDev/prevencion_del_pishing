@@ -102,14 +102,21 @@ export function BankPage() {
         return;
       }
 
-      setBankToken(data.token ?? data.username); // Usamos username como token si no hay token
+      setBankToken(data.token ?? data.username);
+      // Guardar el saldo inmediatamente desde la respuesta del login
+      if (data.saldo !== undefined) {
+        setBalance(data.saldo);
+      }
       setEntered(true);
-      await fetchSaldo();
-      await fetchCuentas();
+      // También cargar cuentas para referencia
+      try {
+        await fetchCuentas();
+      } catch {
+        // Ignorar errores de cuentas
+      }
     } catch {
       setFormError("No se pudo conectar con el banco. Inténtalo de nuevo.");
     }
-  };
 
   const handleLogout = () => {
     setEntered(false);

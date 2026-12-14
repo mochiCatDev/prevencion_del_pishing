@@ -208,8 +208,11 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
     );
   };
 
-  const handleSend = (event: FormEvent<HTMLFormElement>) => {
+  const handleSend = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setFormError(null);
+    setSuccessMessage(null);
+
     const newMessage: MailMessage = {
       id: `sent-${Date.now()}`,
       folder: "sent",
@@ -220,6 +223,26 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
       time: "Ahora",
       unread: false,
     };
+
+    try {
+      // Persistir el correo en el backend
+      await fetch(`${API_BASE_URL}/web/emails`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionToken}`,
+        },
+        body: JSON.stringify({
+          from_username: `${username} (tú)`,
+          to_username: draftTo.trim() || "destinatario@nova.local",
+          subject: draftSubject.trim() || "(sin asunto)",
+          body: draftBody,
+        }),
+      });
+    } catch {
+      // Si falla el servidor, igual mostramos localmente
+    }
+
     setMessages((previous) => [newMessage, ...previous]);
     setFolder("sent");
     setSelectedId(newMessage.id);
@@ -232,7 +255,7 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
     if (socket?.connected) {
       socket.emit("simulation:event", {
         event: "mail:received",
-      from: displayName,
+        from: `${username} (tú)`,
         to: newMessage.to,
         subject: newMessage.subject,
         body: newMessage.body,
