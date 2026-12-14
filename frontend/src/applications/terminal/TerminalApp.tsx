@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../services/auth";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import "./TerminalApp.css";
 
@@ -16,6 +17,7 @@ const HELP_LINES = [
   "  date        Fecha y hora actuales",
   "  echo texto  Repite el texto",
   "  alias <nombre>  Cambia tu nombre de visualización (suplantación de identidad)",
+  "  cuentas       Ver todas las cuentas bancarias y saldos (solo atacante)",
   "  estado      Estado de la sesión",
   "  neofetch    Información del sistema",
   "  clear       Limpia la pantalla",
@@ -28,6 +30,8 @@ interface TerminalAppProps {
   alias: string | null;
   /** Callback para cambiar la identidad desde la terminal. */
   onAliasChange?: (name: string) => void;
+  /** Token de sesión de NOVA OS para autenticar contra el banco. */
+  sessionToken: string;
   /** Cierra la ventana de la terminal (comando exit/salir). */
   onCloseWindow?: () => void;
 }
@@ -37,7 +41,7 @@ interface TerminalAppProps {
  * Solo interpreta comandos educativos predefinidos: nunca ejecuta
  * comandos reales del sistema operativo.
  */
-export function TerminalApp({ username, alias, onAliasChange, onCloseWindow }: TerminalAppProps) {
+export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCloseWindow }: TerminalAppProps) {
   const [lines, setLines] = useState<TerminalLine[]>([
     {
       id: 1,
@@ -139,6 +143,46 @@ export function TerminalApp({ username, alias, onAliasChange, onCloseWindow }: T
       case "echo":
         appendLines([{ kind: "output", text: argument }]);
         break;
+      case "cuentas": {
+        (async () => {
+          if (!sessionToken) {
+            appendLines([
+              { kind: "output" as const, text: "Error: No hay sesión de NOVA OS activa." },
+            ]);
+            return;
+          }
+          try {
+            const response = await fetch(`${API_BASE_URL}/api/banco/cuentas`, {
+              headers: { Authorization: `Bearer ${sessionToken}` },
+            });
+            if (!response.ok) {
+              appendLines([
+                { kind: "output" as const, text: `Error ${response.status}: No se pudieron obtener las cuentas.` },
+              ]);
+              return;
+            }
+            const data = await response.json();
+            const cuentas = (data as { cuentas: Array<{ username: string; saldo: number }> }).cuentas ?? [];
+            if (cuentas.length === 0) {
+              appendLines([{ kind: "output" as const, text: "No hay cuentas registradas." }]);
+              return;
+            }
+            const lines: Array<Omit<TerminalLine, "id">> = [
+              { kind: "output" as const, text: "CUENTAS BANCARIAS:" },
+              { kind: "output" as const, text: "------------------------------" },
+            ];
+            for (const c of cuentas) {
+              lines.push({ kind: "output" as const, text: `${c.username.padEnd(20)} | $${c.saldo.toLocaleString()}` });
+            }
+            appendLines(lines);
+          } catch {
+            appendLines([
+              { kind: "output" as const, text: "Error de conexión al consultar cuentas." },
+            ]);
+          }
+        })();
+        break;
+      }
       case "simulacion":
       case "estado": {
         const lines: Array<Omit<TerminalLine, "id">> = [

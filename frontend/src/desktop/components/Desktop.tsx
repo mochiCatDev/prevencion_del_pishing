@@ -326,6 +326,7 @@ export function Desktop({
                 username={username}
                 alias={alias}
                 onAliasChange={setAlias}
+                sessionToken={sessionToken}
                 onCloseWindow={() => closeWindow("terminal")}
               />
             ),

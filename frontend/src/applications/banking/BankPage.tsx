@@ -8,6 +8,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState, type FormEvent } from "react";
+import { API_BASE_URL } from "../../services/auth";
 import "./BankPage.css";
 
 type BankView = "resumen" | "movimientos" | "transferir";
@@ -17,43 +18,9 @@ interface BankMovement {
   description: string;
   category: string;
   date: string;
-  /** Positivo = ingreso, negativo = egreso (pesos ficticios). */
+  /** Positivo = ingreso, negativo = egreso. */
   amount: number;
 }
-
-const INITIAL_BALANCE = 12450;
-const SERVICE_PAYMENT_AMOUNT = 350;
-
-const INITIAL_MOVEMENTS: BankMovement[] = [
-  {
-    id: "mov-1",
-    description: "Nómina",
-    category: "Ingresos",
-    date: "Hoy",
-    amount: 8000,
-  },
-  {
-    id: "mov-2",
-    description: "Pago de servicio",
-    category: "Servicios",
-    date: "Ayer",
-    amount: -350,
-  },
-  {
-    id: "mov-3",
-    description: "Compra en tienda",
-    category: "Compras",
-    date: "12 dic",
-    amount: -1200,
-  },
-  {
-    id: "mov-4",
-    description: "Transferencia recibida",
-    category: "Transferencias",
-    date: "10 dic",
-    amount: 2500,
-  },
-];
 
 function formatMoney(amount: number): string {
   return new Intl.NumberFormat("es-MX", {
@@ -64,8 +31,8 @@ function formatMoney(amount: number): string {
 
 /**
  * Banco ficticio legítimo (mi-banco.local, idea.md §11.4).
- * Todo es local y de demostración: el saldo y los movimientos viven en
- * estado del navegador; ningún dato sale a un servidor real.
+ * Todo vive en el backend propio: login, saldo y transferencias son
+ * reales dentro de la simulación. Ningún dato sale a servidores externos.
  */
 export function BankPage() {
   const [entered, setEntered] = useState(false);
@@ -73,8 +40,8 @@ export function BankPage() {
   const [password, setPassword] = useState("");
 
   const [view, setView] = useState<BankView>("resumen");
-  const [balance, setBalance] = useState(INITIAL_BALANCE);
-  const [movements, setMovements] = useState<BankMovement[]>(INITIAL_MOVEMENTS);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [movements, setMovements] = useState<BankMovement[]>([]);
 
   const [transferTo, setTransferTo] = useState("");
   const [transferAmount, setTransferAmount] = useState("");
@@ -82,27 +49,76 @@ export function BankPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const incomeTotal = movements
-    .filter((movement) => movement.amount > 0)
-    .reduce((total, movement) => total + movement.amount, 0);
-  const expenseTotal = Math.abs(
-    movements
-      .filter((movement) => movement.amount < 0)
-      .reduce((total, movement) => total + movement.amount, 0),
-  );
+  // Token de sesión del banco (se obtiene al hacer login en el banco).
+  const [bankToken, setBankToken] = useState<string | null>(null);
 
-  const handleLogin = (event: FormEvent<HTMLFormElement>) => {
+  async function fetchSaldo() {
+    if (!bankToken) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/banco/saldo`, {
+        headers: { Authorization: `Bearer ${bankToken}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setBalance(data.saldo);
+      } else {
+        setBalance(null);
+      }
+    } catch {
+      setBalance(null);
+    }
+  }
+
+  async function fetchCuentas() {
+    if (!bankToken) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/banco/cuentas`, {
+        headers: { Authorization: `Bearer ${bankToken}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        console.log("[Banco] Cuentas:", data.cuentas);
+      }
+    } catch {
+      // Ignorar errores de cuentas
+    }
+  }
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setEntered(true);
+    setFormError(null);
     setSuccessMessage(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/banco/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setFormError(data.error || "Usuario o contraseña incorrectos");
+        return;
+      }
+
+      setBankToken(data.token ?? data.username); // Usamos username como token si no hay token
+      setEntered(true);
+      await fetchSaldo();
+      await fetchCuentas();
+    } catch {
+      setFormError("No se pudo conectar con el banco. Inténtalo de nuevo.");
+    }
   };
 
   const handleLogout = () => {
     setEntered(false);
+    setBankToken(null);
+    setUsername("");
     setPassword("");
     setView("resumen");
-    setBalance(INITIAL_BALANCE);
-    setMovements(INITIAL_MOVEMENTS);
+    setBalance(null);
+    setMovements([]);
     setTransferTo("");
     setTransferAmount("");
     setTransferConcept("");
@@ -110,10 +126,15 @@ export function BankPage() {
     setSuccessMessage(null);
   };
 
-  const handleTransfer = (event: FormEvent<HTMLFormElement>) => {
+  const handleTransfer = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
     setSuccessMessage(null);
+
+    if (!bankToken) {
+      setFormError("Sesión no válida");
+      return;
+    }
 
     const amount = Number(transferAmount);
     const destination = transferTo.trim();
@@ -127,55 +148,97 @@ export function BankPage() {
       setFormError("Escribe un monto válido mayor que cero.");
       return;
     }
-    if (amount > balance) {
-      setFormError("Saldo insuficiente para esta transferencia.");
-      return;
-    }
 
-    setBalance((previous) => previous - amount);
-    setMovements((previous) => [
-      {
-        id: `mov-transfer-${Date.now()}`,
-        description: `Transferencia a ${destination}`,
-        category: concept,
-        date: "Hoy",
-        amount: -amount,
-      },
-      ...previous,
-    ]);
-    setSuccessMessage(
-      `Transferencia de ${formatMoney(amount)} enviada a ${destination}.`,
-    );
-    setTransferTo("");
-    setTransferAmount("");
-    setTransferConcept("");
-    setView("resumen");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/banco/transferir`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${bankToken}`,
+        },
+        body: JSON.stringify({ destino: destination, monto: amount }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setFormError(data.error || "Error al transferir");
+        return;
+      }
+
+      setBalance(data.saldoNuevo);
+      setMovements((previous) => [
+        {
+          id: `mov-${Date.now()}`,
+          description: `Transferencia a ${destination}`,
+          category: concept,
+          date: "Hoy",
+          amount: -amount,
+        },
+        ...previous,
+      ]);
+      setSuccessMessage(
+        `Transferencia de ${formatMoney(amount)} enviada a ${destination}.`,
+      );
+      setTransferTo("");
+      setTransferAmount("");
+      setTransferConcept("");
+      setView("resumen");
+    } catch {
+      setFormError("Error de conexión al transferir.");
+    }
   };
 
-  const handlePayService = () => {
+  const handlePayService = async () => {
     setFormError(null);
+    setSuccessMessage(null);
+
+    if (!bankToken || balance === null) return;
+
+    const SERVICE_PAYMENT_AMOUNT = 350;
+
     if (balance < SERVICE_PAYMENT_AMOUNT) {
-      setSuccessMessage(null);
       setFormError("Saldo insuficiente para pagar el servicio.");
       setView("resumen");
       return;
     }
 
-    setBalance((previous) => previous - SERVICE_PAYMENT_AMOUNT);
-    setMovements((previous) => [
-      {
-        id: `mov-service-${Date.now()}`,
-        description: "Pago de servicio",
-        category: "Servicios",
-        date: "Hoy",
-        amount: -SERVICE_PAYMENT_AMOUNT,
-      },
-      ...previous,
-    ]);
-    setSuccessMessage(
-      `Servicio pagado: ${formatMoney(SERVICE_PAYMENT_AMOUNT)}.`,
-    );
-    setView("resumen");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/banco/transferir`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${bankToken}`,
+        },
+        body: JSON.stringify({
+          destino: "servicios",
+          monto: SERVICE_PAYMENT_AMOUNT,
+        }),
+      });
+
+      if (!response.ok) {
+        setFormError("Error al pagar servicio");
+        return;
+      }
+
+      const data = await response.json();
+      setBalance(data.saldoNuevo);
+      setMovements((previous) => [
+        {
+          id: `mov-service-${Date.now()}`,
+          description: "Pago de servicio",
+          category: "Servicios",
+          date: "Hoy",
+          amount: -SERVICE_PAYMENT_AMOUNT,
+        },
+        ...previous,
+      ]);
+      setSuccessMessage(
+        `Servicio pagado: ${formatMoney(SERVICE_PAYMENT_AMOUNT)}.`,
+      );
+      setView("resumen");
+    } catch {
+      setFormError("Error de conexión al pagar servicio.");
+    }
   };
 
   const renderMovements = (items: BankMovement[]) => (
@@ -302,22 +365,13 @@ export function BankPage() {
         <>
           <section className="bank-balance-card" aria-label="Saldo de la cuenta">
             <p className="bank-balance-card__label">Saldo disponible</p>
-            <p className="bank-balance-card__amount">{formatMoney(balance)}</p>
+            <p className="bank-balance-card__amount">
+              {balance === null ? "Cargando…" : formatMoney(balance)}
+            </p>
             <p className="bank-balance-card__account">
               Cuenta ···· 1234 · Titular: {username || "usuario"}
             </p>
           </section>
-
-          <div className="bank-stats">
-            <div className="bank-stat">
-              <span>Ingresos</span>
-              <strong className="is-income">+{formatMoney(incomeTotal)}</strong>
-            </div>
-            <div className="bank-stat">
-              <span>Gastos</span>
-              <strong className="is-expense">−{formatMoney(expenseTotal)}</strong>
-            </div>
-          </div>
 
           <div className="bank-quick-actions">
             <button
@@ -333,7 +387,7 @@ export function BankPage() {
               onClick={handlePayService}
             >
               <FontAwesomeIcon icon={faReceipt} /> Pagar servicio{" "}
-              {formatMoney(SERVICE_PAYMENT_AMOUNT)}
+              {formatMoney(350)}
             </button>
           </div>
 
@@ -357,7 +411,7 @@ export function BankPage() {
         <form className="bank-transfer-form" onSubmit={handleTransfer}>
           <h3 className="bank-section-title">Nueva transferencia</h3>
           <p className="bank-page__note">
-            Saldo disponible: <strong>{formatMoney(balance)}</strong>. Al
+            Saldo disponible:{balance === null ? " cargando…" : ` ${formatMoney(balance)}`}. Al
             confirmar, el saldo y la lista se actualizan al instante.
           </p>
 
