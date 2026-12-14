@@ -210,13 +210,11 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
 
   const handleSend = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFormError(null);
-    setSuccessMessage(null);
 
     const newMessage: MailMessage = {
       id: `sent-${Date.now()}`,
       folder: "sent",
-      from: `${username} (tú)`,
+      from: displayName,
       to: draftTo.trim() || "destinatario@nova.local",
       subject: draftSubject.trim() || "(sin asunto)",
       body: draftBody,
@@ -233,7 +231,7 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
           Authorization: `Bearer ${sessionToken}`,
         },
         body: JSON.stringify({
-          from_username: `${username} (tú)`,
+          from_username: displayName,
           to_username: draftTo.trim() || "destinatario@nova.local",
           subject: draftSubject.trim() || "(sin asunto)",
           body: draftBody,
@@ -255,7 +253,7 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
     if (socket?.connected) {
       socket.emit("simulation:event", {
         event: "mail:received",
-        from: `${username} (tú)`,
+        from: displayName,
         to: newMessage.to,
         subject: newMessage.subject,
         body: newMessage.body,

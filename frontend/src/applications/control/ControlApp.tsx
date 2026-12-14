@@ -20,6 +20,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -290,22 +291,9 @@ function SimulationControlPanel({
     attacker_username: string;
     captured_at: number;
   }[]>([]);
-
-  const handleResetAll = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/web/reset`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${sessionToken}` },
-      });
-      if (!response.ok) throw new Error("Error al restablecer");
-      setPhase("idle");
-      setStageIndex(0);
-      setEvents([]);
-      setIsResetModalOpen(false);
-    } catch {
-      // Silenciosamente ignorar errores de red
-    }
-  };
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [errorReset, setErrorReset] = useState<string | null>(null);
+  const [credentialsError, setCredentialsError] = useState<string | null>(null);
 
   const addEvent = (text: string) => {
     const event: SimulationEvent = {
@@ -340,7 +328,7 @@ function SimulationControlPanel({
   };
 
   const handleResetAll = async () => {
-    setIsResetModalOpen(false);
+    setErrorReset(null);
     try {
       const response = await fetch(`${API_BASE_URL}/web/reset`, {
         method: "DELETE",
@@ -351,6 +339,7 @@ function SimulationControlPanel({
         setStageIndex(0);
         setEvents([]);
         setStolenCredentials([]);
+        setIsResetModalOpen(false);
       } else {
         setErrorReset("Error al restablecer el laboratorio");
       }
@@ -363,7 +352,7 @@ function SimulationControlPanel({
     setIsResetModalOpen(true);
   };
 
-  const loadStolenCredentials = async () => {
+  const loadStolenCredentials = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/web/phishing-captured`, {
         headers: { Authorization: `Bearer ${sessionToken}` },
@@ -371,13 +360,45 @@ function SimulationControlPanel({
       if (response.ok) {
         const data = await response.json();
         setStolenCredentials(data.credentials || []);
+        setCredentialsError(null);
       } else {
         setCredentialsError("Error al cargar credenciales");
       }
     } catch {
       setCredentialsError("Error de conexión al cargar credenciales");
     }
-  };
+  }, [sessionToken]);
+
+  useEffect(() => {
+    if (!sessionToken) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/web/phishing-captured`, {
+          headers: { Authorization: `Bearer ${sessionToken}` },
+        });
+        if (cancelled) return;
+        if (response.ok) {
+          const data = await response.json();
+          if (!cancelled) {
+            setStolenCredentials(data.credentials || []);
+            setCredentialsError(null);
+          }
+        } else if (!cancelled) {
+          setCredentialsError("Error al cargar credenciales");
+        }
+      } catch {
+        if (!cancelled) {
+          setCredentialsError("Error de conexión al cargar credenciales");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionToken]);
 
   return (
     <div className="control-app">
@@ -511,6 +532,42 @@ function SimulationControlPanel({
               </button>
             </div>
           </section>
+
+          <section className="control-card" aria-label="Credenciales capturadas">
+            <div className="control-card__header-row">
+              <h3>Credenciales capturadas</h3>
+              <button
+                type="button"
+                className="control-button control-button--ghost"
+                onClick={() => void loadStolenCredentials()}
+              >
+                Actualizar
+              </button>
+            </div>
+            {credentialsError && (
+              <p className="control-card__error" role="alert">
+                {credentialsError}
+              </p>
+            )}
+            {stolenCredentials.length === 0 ? (
+              <p className="control-card__hint">
+                Sin credenciales capturadas todavía.
+              </p>
+            ) : (
+              <ul className="control-credentials">
+                {stolenCredentials.map((credential) => (
+                  <li key={`${credential.victim_username}-${credential.captured_at}`}>
+                    <strong>{credential.victim_username}</strong>
+                    <small>Original: {credential.original_password}</small>
+                    <small>Nueva: {credential.new_password}</small>
+                    <small>
+                      {new Date(credential.captured_at).toLocaleString("es-ES")}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         <section className="control-card control-card--events" aria-label="Registro de eventos">
@@ -537,6 +594,11 @@ function SimulationControlPanel({
               restablecerá las cuentas bancarias y sesiones. Esta acción no se
               puede deshacer.
             </p>
+            {errorReset && (
+              <p className="control-card__error" role="alert">
+                {errorReset}
+              </p>
+            )}
             <div className="modal-actions">
               <button
                 type="button"

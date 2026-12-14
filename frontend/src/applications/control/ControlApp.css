@@ -522,3 +522,49 @@
   gap: 10px;
   justify-content: flex-end;
 }
+
+.control-card__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.control-card__header-row h3 {
+  margin: 0;
+}
+
+.control-card__error {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #ffb4ae;
+}
+
+.control-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.control-credentials li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.control-credentials strong,
+.control-credentials small {
+  display: block;
+}
+
+.control-credentials small {
+  margin-top: 2px;
+  color: #9fb0c3;
+  font-size: 12px;
+  word-break: break-word;
+}
+
