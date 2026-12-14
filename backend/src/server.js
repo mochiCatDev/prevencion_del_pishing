@@ -40,8 +40,9 @@ const io = new Server(server, {
   },
 });
 
-// Mapa de sesiones activas por socket: socket.id -> { username, role, desktopRole, token }
-const sessions = new Map();
+// Mapa de sesiones activas por socket y por username.
+const sessions = new Map(); // socket.id -> { username, role, desktopRole, token }
+const userSockets = new Map(); // username -> socket.id
 
 // Middleware de autenticación para sockets: valida el token enviado por el cliente.
 io.use((socket, next) => {
@@ -59,6 +60,7 @@ io.use((socket, next) => {
     desktopRole: session.user.desktopRole,
     token,
   });
+  userSockets.set(session.user.username, socket.id);
 
   next();
 });
@@ -82,6 +84,7 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     sessions.delete(socket.id);
+    userSockets.delete(user.username);
     io.to("simulation").emit("simulation:participant_left", {
       username: user.username,
       at: new Date().toISOString(),
@@ -102,8 +105,30 @@ io.on("connection", (socket) => {
     });
   });
 
-  // Evento genérico para reenviar acontecimientos de simulación al otro participante.
+  // Evento de correo: se entrega SOLO al socket del destinatario.
+  // El backend es la fuente de verdad y valida a quién va dirigido cada mensaje.
   socket.on("simulation:event", (data) => {
+    if (data.event === "mail:received") {
+      const targetSocketId = userSockets.get(data.to);
+      if (targetSocketId) {
+        io.to(targetSocketId).emit("mail:received", {
+          from: user.username,
+          to: data.to,
+          subject: data.subject,
+          body: data.body,
+          time: new Date().toISOString(),
+        });
+      }
+      // Confirmar al remitente que el mensaje fue aceptado para entrega.
+      socket.emit("mail:sent", {
+        to: data.to,
+        subject: data.subject,
+        at: new Date().toISOString(),
+      });
+      return;
+    }
+
+    // Otros eventos se emiten a todos los participantes.
     socket.to("simulation").emit("simulation:event", {
       from: user.username,
       ...data,

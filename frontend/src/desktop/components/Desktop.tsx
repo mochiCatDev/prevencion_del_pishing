@@ -24,6 +24,7 @@ import {
 } from "../../services/wallpapers";
 import { connectSocket, disconnectSocket, getSocket } from "../../services/socket";
 import { useToast } from "../../hooks/useToast";
+import { useNotificationSound } from "../../hooks/useNotificationSound";
 import { ToastContainer } from "../../components/Toast";
 import { useWindowManager } from "../window-manager/useWindowManager";
 import { WindowManager } from "../window-manager/WindowManager";
@@ -138,6 +139,7 @@ export function Desktop({
   }, [sessionToken]);
 
   const { toasts, show, dismiss } = useToast();
+  const { play: playNotificationSound } = useNotificationSound();
 
   // Conecta al backend de tiempo real con el token de sesión y muestra
   // notificaciones cuando llegan acontecimientos de la simulación.
@@ -149,7 +151,7 @@ export function Desktop({
     if (!s) return;
 
     // Tipo mínimo para los eventos personalizados de la simulación,
-    // evitando dependir de los eventos incorporados de socket.io-client.
+    // evitando depender de los eventos incorporados de socket.io-client.
     interface SimSocket {
       on: (
         event: string,
@@ -167,14 +169,13 @@ export function Desktop({
       const message = data.message;
       const from = data.from;
       switch (event) {
-        case "mail:received":
-          show(
-            `Nuevo correo de ${String(from ?? "desconocido")}: ${String(
-              message ?? "",
-            )}`,
-            "alert",
-          );
+        case "mail:received": {
+          const fromStr = String(from ?? "desconocido");
+          const subjectStr = String(message ?? "");
+          show(`Nuevo correo de ${fromStr}: ${subjectStr}`, "info");
+          playNotificationSound();
           break;
+        }
         case "simulation:alert":
           show(String(message ?? "Alerta de seguridad"), "alert");
           break;
@@ -205,7 +206,7 @@ export function Desktop({
       simSocket.off("simulation:started", handleEvent);
       simSocket.off("simulation:completed", handleEvent);
     };
-  }, [sessionToken, show]);
+  }, [sessionToken, show, playNotificationSound]);
 
   // Desconecta al desmontar el escritorio.
   useEffect(() => {
