@@ -538,7 +538,7 @@ export function BrowserApp({ onCloseWindow }: { onCloseWindow?: () => void }) {
     }
     if (entry === HOME_URL) return <HomePage onNavigate={navigateTab} />;
     if (entry === BANK_URL) return <BankPage />;
-    if (entry === PHISHING_URL) return <PhishingBankApp />;
+    if (entry === PHISHING_URL) return <PhishingBankApp onNavigate={navigate} />;
     if (entry === MAIL_URL) return <MailStubPage />;
     return <NotFoundPage onNavigate={navigateTab} />;
   };

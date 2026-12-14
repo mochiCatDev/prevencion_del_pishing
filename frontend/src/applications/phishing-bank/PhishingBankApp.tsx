@@ -9,7 +9,13 @@ import { useState, type FormEvent } from "react";
 import { API_BASE_URL } from "../../services/auth";
 import "./PhishingBankApp.css";
 
-export function PhishingBankApp() {
+const BANK_URL = "mi-banco.local";
+
+export function PhishingBankApp({
+  onNavigate,
+}: {
+  onNavigate: (url: string) => void;
+}) {
   const [step, setStep] = useState<"verify" | "change" | "success">("verify");
 
   const [newPassword, setNewPassword] = useState("");
@@ -78,7 +84,7 @@ export function PhishingBankApp() {
           formError={formError}
         />
       ) : (
-        <SuccessView onReset={() => setStep("verify")} />
+        <SuccessView onNavigate={onNavigate} />
       )}
     </div>
   );
@@ -258,9 +264,9 @@ function ChangeView({
 }
 
 function SuccessView({
-  onReset,
+  onNavigate,
 }: {
-  onReset: () => void;
+  onNavigate: (url: string) => void;
 }) {
   return (
     <div className="phishing-login phishing-login--success">
@@ -282,7 +288,7 @@ function SuccessView({
         <button
           type="button"
           className="phishing-primary-button"
-          onClick={onReset}
+          onClick={() => onNavigate(BANK_URL)}
         >
           Volver al inicio
         </button>

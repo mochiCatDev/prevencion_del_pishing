@@ -130,10 +130,10 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
         const mapped = serverMails.map((m) => ({
           id: `server-${m.id}`,
           folder: "inbox" as MailFolder,
-          from: m.from,
-          to: m.to,
-          subject: m.subject,
-          body: m.body,
+          from: m.from ?? "Remitente desconocido",
+          to: m.to ?? "",
+          subject: m.subject ?? "Sin asunto",
+          body: m.body ?? "",
           time: m.created_at
             ? new Date(m.created_at).toLocaleTimeString([], {
                 hour: "2-digit",
@@ -253,17 +253,20 @@ export function MailApp({ username, displayName, desktopRole, socket, sessionTok
       time: string;
     }) => {
     // Solo mostramos si va dirigido a este usuario (por simplicidad, cualquier correo entrante)
-    const receivedMessage: MailMessage = {
-      id: `received-${Date.now()}`,
-      folder: "inbox",
-      from: data.from,
-      to: data.to,
-      subject: data.subject,
-      body: data.body,
-      time: data.time,
-      unread: true,
-      isNew: true,
-    };
+      const receivedMessage: MailMessage = {
+        id: `received-${Date.now()}`,
+        folder: "inbox",
+        from: data.from ?? "Remitente desconocido",
+        to: data.to ?? "",
+        subject: data.subject ?? "Sin asunto",
+        body: data.body ?? "",
+        time: data.time ?? new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        unread: true,
+        isNew: true,
+      };
 
       setMessages((previous) => [receivedMessage, ...previous]);
       setSelectedId(receivedMessage.id);
