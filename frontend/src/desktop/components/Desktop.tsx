@@ -255,15 +255,16 @@ export function Desktop({
     allWallpapers.find((wallpaper) => wallpaper.id === selectedWallpaperId) ??
     allWallpapers[0];
 
-  // El invitado entra como víctima, pero solo puede usar el navegador
-  // y ver las diapositivas del Panel de control (sin modo Control).
+  // El invitado entra como víctima, pero solo puede usar el navegador,
+  // ver las diapositivas del Panel de control (sin modo Control) y
+  // elegir fondo en Ajustes, igual que la víctima normal.
   const isGuest = username === "invitado";
 
   // El Dock abre la ventana de la app o enfoca/restaura la que ya existe.
   // Tienen ventana: Ajustes, Bicho Browser, Correo y, solo atacante,
   // Terminal y Panel de control.
   const handleDockItemClick = (id: string) => {
-    if (id === "settings" && !isGuest) {
+    if (id === "settings") {
       openWindow({ appId: "settings", title: "Ajustes", width: 760, height: 480 });
     } else if (id === "browser") {
       openWindow({
@@ -288,10 +289,13 @@ export function Desktop({
 
   // Terminal y Panel de control son exclusivos del atacante:
   // a la víctima ni siquiera le aparecen en el Dock.
-  // El invitado solo ve el navegador y el Panel (diapositivas).
+  // El invitado solo ve el navegador, el Panel (diapositivas) y Ajustes.
   const attackerOnlyAppIds = new Set(["terminal", "control"]);
   const visibleDockItems = DOCK_ITEMS.filter((item) => {
-    if (isGuest) return item.id === "browser" || item.id === "control";
+    if (isGuest)
+      return (
+        item.id === "browser" || item.id === "control" || item.id === "settings"
+      );
     return !attackerOnlyAppIds.has(item.id) || desktopRole === "attacker";
   });
   const dockItemsWithActiveState = visibleDockItems.map((item) => ({
