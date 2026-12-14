@@ -22,6 +22,9 @@ import {
   uploadWallpaper,
   type UploadedWallpaper,
 } from "../../services/wallpapers";
+import { connectSocket, disconnectSocket, getSocket } from "../../services/socket";
+import { useToast } from "../../hooks/useToast";
+import { ToastContainer } from "../../components/Toast";
 import { useWindowManager } from "../window-manager/useWindowManager";
 import { WindowManager } from "../window-manager/WindowManager";
 import { Dock, type DockItem } from "./Dock";
@@ -133,6 +136,83 @@ export function Desktop({
       cancelled = true;
     };
   }, [sessionToken]);
+
+  const { toasts, show, dismiss } = useToast();
+
+  // Conecta al backend de tiempo real con el token de sesión y muestra
+  // notificaciones cuando llegan acontecimientos de la simulación.
+  useEffect(() => {
+    if (!sessionToken) return;
+    connectSocket(sessionToken);
+
+    const s = getSocket();
+    if (!s) return;
+
+    // Tipo mínimo para los eventos personalizados de la simulación,
+    // evitando dependir de los eventos incorporados de socket.io-client.
+    interface SimSocket {
+      on: (
+        event: string,
+        listener: (data: Record<string, unknown>) => void,
+      ) => void;
+      off: (
+        event: string,
+        listener: (data: Record<string, unknown>) => void,
+      ) => void;
+    }
+    const simSocket = s as unknown as SimSocket;
+
+    const handleEvent = (data: Record<string, unknown>) => {
+      const event = data.event;
+      const message = data.message;
+      const from = data.from;
+      switch (event) {
+        case "mail:received":
+          show(
+            `Nuevo correo de ${String(from ?? "desconocido")}: ${String(
+              message ?? "",
+            )}`,
+            "alert",
+          );
+          break;
+        case "simulation:alert":
+          show(String(message ?? "Alerta de seguridad"), "alert");
+          break;
+        case "simulation:started":
+          show("La simulación ha iniciado", "info");
+          break;
+        case "simulation:completed":
+          show("La simulación ha finalizado", "success");
+          break;
+        case "simulation:event":
+          show(String(message ?? "Nuevo acontecimiento"), "info");
+          break;
+        default:
+          break;
+      }
+    };
+
+    simSocket.on("simulation:event", handleEvent);
+    simSocket.on("mail:received", handleEvent);
+    simSocket.on("simulation:alert", handleEvent);
+    simSocket.on("simulation:started", handleEvent);
+    simSocket.on("simulation:completed", handleEvent);
+
+    return () => {
+      simSocket.off("simulation:event", handleEvent);
+      simSocket.off("mail:received", handleEvent);
+      simSocket.off("simulation:alert", handleEvent);
+      simSocket.off("simulation:started", handleEvent);
+      simSocket.off("simulation:completed", handleEvent);
+    };
+  }, [sessionToken, show]);
+
+  // Desconecta al desmontar el escritorio.
+  useEffect(() => {
+    return () => {
+      disconnectSocket();
+    };
+  }, []);
 
   const allWallpapers = [...WALLPAPERS, ...uploadedWallpapers];
 
@@ -264,6 +344,7 @@ export function Desktop({
           onResize={resizeWindow}
       />
       <Dock items={dockItemsWithActiveState} onItemClick={handleDockItemClick} />
+      <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </div>
   );
 }

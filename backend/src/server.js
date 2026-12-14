@@ -1,15 +1,20 @@
 "use strict";
 
-// Servidor principal: Express sirviendo solo la API de la simulación.
+const http = require("http");
 
+// Servidor principal: Express sirviendo solo la API de la simulación.
 const cors = require("cors");
 const express = require("express");
-const { router: authRouter } = require("./auth");
+const { Server } = require("socket.io");
+const { router: authRouter, requireSession, validateSocketToken } = require("./auth");
 const webRouter = require("./web");
 
 const app = express();
+const server = http.createServer(app);
+
 const PORT = process.env.PORT || 3000;
 // El frontend de desarrollo corre en otro puerto (Vite, :5173).
+// En producción apunta a la URL de tu frontend (Vercel).
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
 
 app.use(cors({ origin: FRONTEND_ORIGIN }));
@@ -22,6 +27,91 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/web", webRouter);
 
-app.listen(PORT, () => {
+// ---------------------------------------------------------------------------
+// Socket.IO: comunicación en tiempo real entre los dos escritorios.
+// El backend es la fuente de verdad: valida acciones y emite eventos.
+// ---------------------------------------------------------------------------
+
+const io = new Server(server, {
+  cors: {
+    origin: FRONTEND_ORIGIN,
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
+
+// Mapa de sesiones activas por socket: socket.id -> { username, role, desktopRole, token }
+const sessions = new Map();
+
+// Middleware de autenticación para sockets: valida el token enviado por el cliente.
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  const session = validateSocketToken(token);
+  if (!session) {
+    return next(new Error("Sesión no válida"));
+  }
+
+  socket.data.user = session.user;
+  socket.data.token = token;
+  sessions.set(socket.id, {
+    username: session.user.username,
+    role: session.user.role,
+    desktopRole: session.user.desktopRole,
+    token,
+  });
+
+  next();
+});
+
+io.on("connection", (socket) => {
+  const { user } = socket.data;
+  console.log(
+    `Participante conectado: ${user.username} (${user.desktopRole})`,
+  );
+
+  // Ambos participantes comparten la sala de simulación.
+  socket.join("simulation");
+
+  // Avisar a todos que se conectó un participante.
+  io.to("simulation").emit("simulation:participant_joined", {
+    username: user.username,
+    role: user.role,
+    desktopRole: user.desktopRole,
+    at: new Date().toISOString(),
+  });
+
+  socket.on("disconnect", () => {
+    sessions.delete(socket.id);
+    io.to("simulation").emit("simulation:participant_left", {
+      username: user.username,
+      at: new Date().toISOString(),
+    });
+  });
+
+  // El atacante inicia la simulación.
+  socket.on("simulation:started", (data) => {
+    if (user.desktopRole !== "attacker") {
+      return socket.emit("error", {
+        message: "Solo el atacante puede iniciar la simulación.",
+      });
+    }
+    io.to("simulation").emit("simulation:started", {
+      startedBy: user.username,
+      at: new Date().toISOString(),
+      ...data,
+    });
+  });
+
+  // Evento genérico para reenviar acontecimientos de simulación al otro participante.
+  socket.on("simulation:event", (data) => {
+    socket.to("simulation").emit("simulation:event", {
+      from: user.username,
+      ...data,
+      at: new Date().toISOString(),
+    });
+  });
+});
+
+server.listen(PORT, () => {
   console.log(`Backend de Phishing Lab escuchando en http://localhost:${PORT}`);
 });

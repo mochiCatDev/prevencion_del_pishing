@@ -41,6 +41,14 @@ function toSessionUser(row) {
 function getValidSession(req) {
   const header = req.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  return validateSocketToken(token);
+}
+
+/**
+ * Valida un token de sesión (viene de HTTP o de Socket.IO).
+ * Devuelve { token, user } o null si no es válida.
+ */
+function validateSocketToken(token) {
   if (!token) return null;
 
   const row = findSession.get(token);
@@ -106,4 +114,4 @@ router.post("/logout", requireSession, (req, res) => {
   return res.json({ ok: true });
 });
 
-module.exports = { router, requireSession };
+module.exports = { router, requireSession, validateSocketToken };
