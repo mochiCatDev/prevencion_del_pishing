@@ -25,29 +25,10 @@ interface MailMessage {
   unread: boolean;
 }
 
-// Buzón de ejemplo de la víctima. El correo falso va mezclado sin
-// ninguna marca visual: tiene que parecer normal, como en la vida real.
+// Buzón de ejemplo de la víctima.
+// Se dejaron solo correos no bancarios para que la bandeja empiece limpia
+// y el correo del atacante sea el protagonista de la demostración.
 const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
-  {
-    id: "m-phishing",
-    folder: "inbox",
-    from: "Mi Banco <alertas@mi-banco-seguridad.local>",
-    to: "david@nova.local",
-    subject: "Acción requerida: verifica tu cuenta",
-    body: "Hola,\n\nDetectamos un acceso inusual a tu cuenta. Para evitar el bloqueo inmediato, verifica tu identidad ahora.\n\nSi no lo haces en los próximos minutos, perderás el acceso a Mi Banco.\n\n— Banco Seguro, Centro de Alertas",
-    time: "09:42",
-    unread: true,
-  },
-  {
-    id: "m-bank-statement",
-    folder: "inbox",
-    from: "Mi Banco <aviso@mi-banco.local>",
-    to: "david@nova.local",
-    subject: "Tu resumen mensual ya está disponible",
-    body: "Hola,\n\nTu resumen mensual ya está disponible.\n\nSaldo: $12,450.00\n\nConsejo de seguridad: Mi Banco nunca te pedirá tu contraseña por correo.\n\n— Mi Banco",
-    time: "Ayer",
-    unread: true,
-  },
   {
     id: "m-school",
     folder: "inbox",
@@ -86,16 +67,6 @@ const VICTIM_EXAMPLE_MESSAGES: MailMessage[] = [
     subject: "Tu pedido fue entregado",
     body: "Hola,\n\nTu pedido fue entregado.\n\nProducto: Artículo comprado\nEstado: entregado\n\n— Tienda Nova",
     time: "Vie",
-    unread: false,
-  },
-  {
-    id: "m-sent-example",
-    folder: "sent",
-    from: "Tú",
-    to: "victima@nova.local",
-    subject: "Notas del ensayo",
-    body: "Hola,\n\nTe dejo aquí las notas del ensayo de hoy.\n\nNos vemos en clase.",
-    time: "08:15",
     unread: false,
   },
 ];
