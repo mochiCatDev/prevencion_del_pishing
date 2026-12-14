@@ -63,9 +63,14 @@ const sessions = new Map(); // socket.id -> { username, role, desktopRole, token
 const sentMails = new Map();
 
 // Middleware de autenticación para sockets: valida el token enviado por el cliente.
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const token = socket.handshake.auth.token;
-  const session = validateSocketToken(token);
+  let session;
+  try {
+    session = await validateSocketToken(token);
+  } catch {
+    return next(new Error("Sesión no válida"));
+  }
   if (!session) {
     return next(new Error("Sesión no válida"));
   }
@@ -126,7 +131,7 @@ io.on("connection", (socket) => {
   // Evento de correo: se entrega SOLO al socket del destinatario y se guarda
   // en la base de datos para que persista aunque el destinatario no esté conectado.
   // El backend es la fuente de verdad y valida a quién va dirigido cada mensaje.
-  socket.on("simulation:event", (data) => {
+  socket.on("simulation:event", async (data) => {
     console.log("[Backend] simulation:event recibido:", JSON.stringify(data));
 
     if (data.event === "mail:received") {
@@ -136,9 +141,10 @@ io.on("connection", (socket) => {
 
       // Guardar el correo en la base de datos (persiste aunque el destinatario no esté conectado).
       try {
-        db.prepare(
+        await db.execute(
           "INSERT INTO emails (from_username, to_username, subject, body, is_read, is_new, created_at) VALUES (?, ?, ?, ?, 0, 1, ?)",
-        ).run(from, data.to, data.subject, data.body, Date.now());
+          [from, data.to, data.subject, data.body, Date.now()],
+        );
       } catch {
         console.log("[Backend] error guardando correo en base de datos");
       }
@@ -184,6 +190,15 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Backend de Phishing Lab escuchando en http://localhost:${PORT}`);
-});
+// Solo escuchar cuando las tablas existan (la capa de datos las crea al
+// arrancar); si la base de datos no responde, fallar antes que a medias.
+db.ready
+  .then(() => {
+    server.listen(PORT, () => {
+      console.log(`Backend de Phishing Lab escuchando en http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Error al preparar la base de datos:", err);
+    process.exit(1);
+  });
