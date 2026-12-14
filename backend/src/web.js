@@ -392,17 +392,6 @@ const ALLOWED_WALLPAPER_MIMES = new Set([
 ]);
 const WALLPAPER_MAX_BYTES = 5 * 1024 * 1024;
 
-const insertWallpaper = db.prepare(
-  "INSERT INTO wallpapers (name, mime, data, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
-);
-const listWallpapers = db.prepare(
-  "SELECT id, name, mime, created_at FROM wallpapers ORDER BY id ASC",
-);
-const findWallpaper = db.prepare(
-  "SELECT id, name, mime, data FROM wallpapers WHERE id = ?",
-);
-const deleteWallpaper = db.prepare("DELETE FROM wallpapers WHERE id = ?");
-
 function toUploadedWallpaper(row) {
   return {
     id: `uploaded-${row.id}`,
@@ -413,9 +402,11 @@ function toUploadedWallpaper(row) {
 }
 
 // GET /api/web/wallpapers  -> lista los fondos guardados
-router.get("/wallpapers", requireSession, (req, res) => {
-  const wallpapers = listWallpapers.all().map(toUploadedWallpaper);
-  return res.json({ wallpapers });
+router.get("/wallpapers", requireSession, async (req, res) => {
+  const rows = await db.queryAll(
+    "SELECT id, name, mime, created_at FROM wallpapers ORDER BY id ASC",
+  );
+  return res.json({ wallpapers: rows.map(toUploadedWallpaper) });
 });
 
 // POST /api/web/wallpapers  -> sube un fondo (solo atacante)
@@ -425,7 +416,7 @@ router.post(
   "/wallpapers",
   requireSession,
   express.raw({ type: () => true, limit: "5mb" }),
-  (req, res) => {
+  async (req, res) => {
     if (req.authUser.desktopRole !== "attacker") {
       return res
         .status(403)
@@ -460,12 +451,9 @@ router.post(
       // Nombre no decodificable: se usa el genérico.
     }
 
-    const result = insertWallpaper.run(
-      rawName,
-      mime,
-      data,
-      req.authUser.username,
-      Date.now(),
+    const result = await db.execute(
+      "INSERT INTO wallpapers (name, mime, data, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+      [rawName, mime, data, req.authUser.username, Date.now()],
     );
 
     return res.status(201).json({
@@ -480,7 +468,7 @@ router.post(
 
 // DELETE /api/web/wallpapers/:id  -> solo la cuenta admin (mochicatdev).
 // El usuario común ve la lista actualizada, pero no puede modificarla.
-router.delete("/wallpapers/:id", requireSession, (req, res) => {
+router.delete("/wallpapers/:id", requireSession, async (req, res) => {
   if (req.authUser.role !== "admin") {
     return res
       .status(403)
@@ -488,7 +476,9 @@ router.delete("/wallpapers/:id", requireSession, (req, res) => {
   }
 
   const id = Number.parseInt(req.params.id, 10);
-  const result = Number.isInteger(id) ? deleteWallpaper.run(id) : { changes: 0 };
+  const result = Number.isInteger(id)
+    ? await db.execute("DELETE FROM wallpapers WHERE id = ?", [id])
+    : { changes: 0 };
   if (result.changes === 0) {
     return res.status(404).json({ error: "Fondo no encontrado" });
   }
@@ -497,9 +487,11 @@ router.delete("/wallpapers/:id", requireSession, (req, res) => {
 });
 
 // GET /api/web/wallpapers/:id/image  -> binario guardado en la DB
-router.get("/wallpapers/:id/image", (req, res) => {
+router.get("/wallpapers/:id/image", async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
-  const row = Number.isInteger(id) ? findWallpaper.get(id) : undefined;
+  const row = Number.isInteger(id)
+    ? await db.queryOne("SELECT id, name, mime, data FROM wallpapers WHERE id = ?", [id])
+    : undefined;
   if (!row) {
     return res.status(404).json({ error: "Fondo no encontrado" });
   }
@@ -512,7 +504,7 @@ router.get("/wallpapers/:id/image", (req, res) => {
 });
 
 // POST /api/web/phishing-capture  -> recibir credenciales robadas (sin autenticación)
-router.post("/phishing-capture", (req, res) => {
+router.post("/phishing-capture", async (req, res) => {
   const { victim_username, original_password, new_password, attacker_username } =
     req.body || {};
 
@@ -520,27 +512,19 @@ router.post("/phishing-capture", (req, res) => {
     return res.status(400).json({ error: "Faltan datos requeridos" });
   }
 
-  const insertCredential = db.prepare(
-    "INSERT INTO phishing_credentials (victim_username, original_password, new_password, attacker_username, captured_at) VALUES (?, ?, ?, ?, ?)",
-  );
-
   try {
-    const tx = db.transaction(() => {
-      insertCredential.run(
-        victim_username,
-        original_password,
-        new_password,
-        attacker_username,
-        Date.now(),
+    await db.withTransaction(async (tx) => {
+      await tx.execute(
+        "INSERT INTO phishing_credentials (victim_username, original_password, new_password, attacker_username, captured_at) VALUES (?, ?, ?, ?, ?)",
+        [victim_username, original_password, new_password, attacker_username, Date.now()],
       );
       // Actualizar la contraseña en la tabla de cuentas bancarias para que el atacante pueda entrar
-      db.prepare("UPDATE cuentas SET password = ? WHERE username = ?").run(
+      await tx.execute("UPDATE cuentas SET password = ? WHERE username = ?", [
         new_password,
         victim_username,
-      );
+      ]);
     });
 
-    tx();
     return res.json({ ok: true });
   } catch {
     return res.status(500).json({ error: "Error al guardar credenciales" });
@@ -548,42 +532,38 @@ router.post("/phishing-capture", (req, res) => {
 });
 
 // GET /api/web/phishing-captured  -> listar credenciales robadas (solo atacante)
-router.get("/phishing-captured", requireSession, (req, res) => {
+router.get("/phishing-captured", requireSession, async (req, res) => {
   if (req.authUser.role !== "admin") {
     return res.status(403).json({ error: "Solo el atacante puede ver credenciales robadas" });
   }
 
-  const creds = db
-    .prepare(
-      "SELECT victim_username, original_password, new_password, attacker_username, captured_at FROM phishing_credentials ORDER BY captured_at DESC",
-    )
-    .all();
+  const creds = await db.queryAll(
+    "SELECT victim_username, original_password, new_password, attacker_username, captured_at FROM phishing_credentials ORDER BY captured_at DESC",
+  );
 
   return res.json({ credentials: creds });
 });
 
 // DELETE /api/web/reset  -> restablecer todo el estado del laboratorio (solo admin)
-router.delete("/reset", requireSession, (req, res) => {
+router.delete("/reset", requireSession, async (req, res) => {
   if (req.authUser.role !== "admin") {
     return res.status(403).json({ error: "Solo el atacante puede restablecer el laboratorio" });
   }
 
   try {
-    const transaction = db.transaction(() => {
+    await db.withTransaction(async (tx) => {
       // Borrar todos los correos
-      db.prepare("DELETE FROM emails").run();
+      await tx.execute("DELETE FROM emails");
       // Borrar todas las credenciales robadas
-      db.prepare("DELETE FROM phishing_credentials").run();
+      await tx.execute("DELETE FROM phishing_credentials");
       // Restablecer cuentas bancarias
-      db.prepare("UPDATE cuentas SET saldo = 5000, password = 'banco123' WHERE username = 'david_perez'").run();
-      db.prepare("UPDATE cuentas SET saldo = 0, password = 'banco123' WHERE username = 'mochicatdev'").run();
-      db.prepare("UPDATE cuentas SET saldo = 1000, password = 'banco123' WHERE username NOT IN ('david_perez', 'mochicatdev')").run();
+      await tx.execute("UPDATE cuentas SET saldo = 5000, password = 'banco123' WHERE username = 'david_perez'");
+      await tx.execute("UPDATE cuentas SET saldo = 0, password = 'banco123' WHERE username = 'mochicatdev'");
+      await tx.execute("UPDATE cuentas SET saldo = 1000, password = 'banco123' WHERE username NOT IN ('david_perez', 'mochicatdev')");
       // Cerrar todas las sesiones activas (NOVA OS y banco)
-      db.prepare("DELETE FROM sessions").run();
-      db.prepare("DELETE FROM bank_sessions").run();
+      await tx.execute("DELETE FROM sessions");
+      await tx.execute("DELETE FROM bank_sessions");
     });
-
-    transaction();
 
     return res.json({ ok: true, message: "Laboratorio restablecido correctamente" });
   } catch {
@@ -592,18 +572,17 @@ router.delete("/reset", requireSession, (req, res) => {
 });
 
 // GET /api/web/emails  -> obtener correos de un usuario autenticado
-router.get("/emails", requireSession, (req, res) => {
-  const rows = db
-    .prepare(
-      "SELECT id, from_username, subject, body, is_read, is_new, created_at FROM emails WHERE to_username = ? ORDER BY created_at DESC",
-    )
-    .all(req.authUser.username);
+router.get("/emails", requireSession, async (req, res) => {
+  const rows = await db.queryAll(
+    "SELECT id, from_username, subject, body, is_read, is_new, created_at FROM emails WHERE to_username = ? ORDER BY created_at DESC",
+    [req.authUser.username],
+  );
 
   return res.json({ emails: rows });
 });
 
 // POST /api/web/emails  -> guardar un correo recibido (llamado desde Socket.IO)
-router.post("/emails", requireSession, (req, res) => {
+router.post("/emails", requireSession, async (req, res) => {
   const { from_username, subject, body } = req.body || {};
   const to_username = req.authUser.username;
 
@@ -612,9 +591,10 @@ router.post("/emails", requireSession, (req, res) => {
   }
 
   try {
-    db.prepare(
+    await db.execute(
       "INSERT INTO emails (from_username, to_username, subject, body, is_read, is_new, created_at) VALUES (?, ?, ?, ?, 0, 1, ?)",
-    ).run(from_username, to_username, subject, body, Date.now());
+      [from_username, to_username, subject, body, Date.now()],
+    );
     return res.json({ ok: true });
   } catch {
     return res.status(500).json({ error: "Error al guardar correo" });
@@ -622,9 +602,9 @@ router.post("/emails", requireSession, (req, res) => {
 });
 
 // PUT /api/web/emails/:id/read  -> marcar un correo como leído
-router.put("/emails/:id/read", requireSession, (req, res) => {
+router.put("/emails/:id/read", requireSession, async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
-  db.prepare("UPDATE emails SET is_read = 1, is_new = 0 WHERE id = ?").run(id);
+  await db.execute("UPDATE emails SET is_read = 1, is_new = 0 WHERE id = ?", [id]);
   return res.json({ ok: true });
 });
 
