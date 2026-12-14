@@ -6,6 +6,7 @@
 const crypto = require("node:crypto");
 const express = require("express");
 const db = require("./db");
+const { verifyPassword } = require("./passwords");
 
 const router = express.Router();
 
@@ -66,7 +67,8 @@ router.post("/login", async (req, res) => {
     [username],
   );
   // Mensaje genérico: no revelar si falla el usuario o la contraseña.
-  if (!user || user.password !== password) {
+  // La contraseña guardada es un hash scrypt; se verifica contra él.
+  if (!user || !verifyPassword(password, user.password)) {
     return res.status(401).json({ error: "Usuario o contraseña incorrectos" });
   }
 
