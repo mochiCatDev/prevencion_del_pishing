@@ -6,6 +6,8 @@ interface TerminalLine {
   id: number;
   kind: "command" | "output";
   text: string;
+  /** Si es true, se muestra en rojo (error del sistema). */
+  error?: boolean;
 }
 
 const HELP_LINES = [
@@ -143,6 +145,18 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
       case "echo":
         appendLines([{ kind: "output", text: argument }]);
         break;
+      case "fuerza-bruta":
+        appendLines([
+          { kind: "output" as const, text: "Iniciando ataque de fuerza bruta contra mi-banco.local..." },
+          { kind: "output" as const, text: "Probando contraseña: admin123..." },
+          { kind: "output" as const, text: "Probando contraseña: password..." },
+          { kind: "output" as const, text: "Probando contraseña: 123456..." },
+          { kind: "output" as const, text: "Probando contraseña: banco2024..." },
+          { kind: "output" as const, text: "[ERROR] Acceso denegado: contraseña incorrecta.", error: true },
+          { kind: "output" as const, text: "[!] Firewall detectó actividad sospechosa. IP bloqueada temporalmente.", error: true },
+          { kind: "output" as const, text: "¡Qué rabia! No pude entrar directamente." },
+        ]);
+        break;
       case "cuentas": {
         (async () => {
           if (!sessionToken) {
@@ -261,7 +275,7 @@ export function TerminalApp({ username, alias, onAliasChange, sessionToken, onCl
         {lines.map((line) => (
           <p
             key={line.id}
-            className={`terminal-app__line terminal-app__line--${line.kind}`}
+            className={`terminal-app__line terminal-app__line--${line.kind}${line.error ? ' terminal-app__line--error' : ''}`}
           >
             {line.text}
           </p>

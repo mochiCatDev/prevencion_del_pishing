@@ -25,6 +25,11 @@
   color: #e6edf3;
 }
 
+.terminal-app__line--error {
+  color: #ff4d4d;
+  font-weight: 700;
+}
+
 .terminal-app__prompt-row {
   display: flex;
   align-items: center;
