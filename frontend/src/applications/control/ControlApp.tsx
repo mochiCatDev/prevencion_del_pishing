@@ -150,8 +150,11 @@ const PRESENTATION_SLIDES: PresentationSlide[] = [
  */
 function PresentationSlides({
   onOpenApp,
+  slidesOnly = false,
 }: {
   onOpenApp: (appId: string) => void;
+  /** Si es true (invitado), no se enlazan la Terminal ni el Correo. */
+  slidesOnly?: boolean;
 }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const slide = PRESENTATION_SLIDES[slideIndex];
@@ -197,12 +200,16 @@ function PresentationSlides({
 
         {slide.id === "como-funciona" && (
           <div className="presentation__actions">
-            <button type="button" className="control-button" onClick={() => onOpenApp("terminal")}>
-              <FontAwesomeIcon icon={faTerminal} /> Ver la terminal
-            </button>
-            <button type="button" className="control-button" onClick={() => onOpenApp("mail")}>
-              <FontAwesomeIcon icon={faEnvelope} /> Ver el correo
-            </button>
+            {!slidesOnly && (
+              <>
+                <button type="button" className="control-button" onClick={() => onOpenApp("terminal")}>
+                  <FontAwesomeIcon icon={faTerminal} /> Ver la terminal
+                </button>
+                <button type="button" className="control-button" onClick={() => onOpenApp("mail")}>
+                  <FontAwesomeIcon icon={faEnvelope} /> Ver el correo
+                </button>
+              </>
+            )}
             <button type="button" className="control-button" onClick={() => onOpenApp("browser")}>
               <FontAwesomeIcon icon={faBug} /> Ver Bicho Browser
             </button>
@@ -257,6 +264,8 @@ interface ControlAppProps {
   onOpenApp: (appId: string) => void;
   /** Token de sesión de NOVA OS para autenticar contra el backend. */
   sessionToken: string;
+  /** Solo diapositivas (invitado): sin modo Control ni interruptor. */
+  slidesOnly?: boolean;
 }
 
 /**
@@ -632,8 +641,20 @@ export function ControlApp({
   accountRole,
   onOpenApp,
   sessionToken,
+  slidesOnly = false,
 }: ControlAppProps) {
   const [mode, setMode] = useState<"slides" | "control">("slides");
+
+  // El invitado solo ve las diapositivas: el panel de control ni se monta.
+  if (slidesOnly) {
+    return (
+      <div className="control-shell">
+        <div className="control-shell__body">
+          <PresentationSlides onOpenApp={onOpenApp} slidesOnly />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="control-shell">
